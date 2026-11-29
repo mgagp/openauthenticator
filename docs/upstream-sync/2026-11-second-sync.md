@@ -25,3 +25,11 @@ Journal of the second upstream sync, kept as the work goes. Method: [`../upstrea
 - `flutter test --timeout 60s`: 6 failures.
   - **4 in `test/pages/home/page_test.dart`** (the fork's test): `pumpAndSettle` timed out. Cause: upstream's countdown now reads `clock.now()` instead of `DateTime.now()`; in a widget test `clock` follows the fake time, so the countdown timer keeps scheduling frames and the tree never settles. Proved by reverting the two `clock.now()` lines locally (all 8 pass). Fixed in the test with a `settle` helper (two pumps), and checked it can fail (swapping the QR code and manual routes makes two tests red). **Lesson?** A change to time handling in upstream widgets shows up in the fork's widget tests as hangs, not as assertion failures.
   - **2 in upstream's own tests** (`image_cache_test.dart`, `backup_test.dart`): they simulate undeletable files with `chmod a-w`, which root ignores. The cloud container runs as root; CI does not. Environment artefact, no change.
+
+## Check: CI and Windows (2026-11-29)
+
+- **CI** on the PR: analyze/format/test, Android, Linux and Windows builds green at the first push.
+- **Windows (Rootbeer), about 15 min of machine time:** `pub get --enforce-lockfile` OK, codegen OK (`build_runner` 73 s, 622 outputs; `CLAUDE.md` said 375, updated), analyze clean, `flutter test --timeout 60s` 398 passed / 2 skipped (the two `chmod` tests are Linux-only; CI runs them as non-root and passed), `flutter build windows --debug` OK (100 s, warm cache). The debug data of the PC was saved before the device tests and restored after (`scripts/windows_round_data.ps1`).
+  - `upstream_round_test`: OK (87 s). Key store contract test: 4/4 (tier `standard`).
+  - `upstream_restart_test` setup, run right after the round: failed at U14 (two backups listed, the round keeps its own). Setup expects a fresh install, as its header says; from an emptied state, setup and restart pass (U6, U8, U14 listed 1 → 0, U11, U19, U9). **Lesson?** Running setup right after the round is an easy mistake; the test plan could say "empty the data between the round and setup".
+  - New build output: "Nuget.exe not found, trying to download or use cached version." on each Windows build, harmless.
