@@ -150,7 +150,7 @@ Fork-only addition (#16): `integration_test` (`sdk: flutter`) is in `dev_depende
 - `lib/flows/` — multi-step user flows (`AppFlow` base) that orchestrate dialogs + model calls (account login, master password, storage migration, email confirmation...).
 - `lib/pages/`, `lib/widgets/` — UI built on **forui** (not plain Material widgets) plus `AppScaffold`.
 - `lib/utils/result/` — sealed `Result<T>` (`ResultSuccess` / `ResultError` / `ResultCancelled`) returned by most model operations; `handler.dart` turns a result into a toast/dialog plus optional Sentry reporting. Prefer returning `Result` over throwing across layers.
-- `lib/i18n/` — slang with namespaces: one JSON file per namespace per locale (`en/`, `fr/`, `de/`, `it/`, `pt/`); `en` is the base locale and keys are camelCase. Access through the generated `translations` object. Translations are community-maintained via the website, and changes to `lib/i18n/**` trigger the docs-site dispatch workflow (`.github/workflows/docs.yml`).
+- `lib/i18n/` — slang with namespaces: one JSON file per namespace per locale (`en/`, `fr/`, `de/`, `it/`, `pt/`, `es/` since 2.1.3; EzKey has only `en` and `fr`, the others fall back to English); `en` is the base locale and keys are camelCase. Access through the generated `translations` object. Translations are community-maintained via the website, and changes to `lib/i18n/**` trigger the docs-site dispatch workflow (`.github/workflows/docs.yml`).
 
 ## Development workflow (this fork)
 
