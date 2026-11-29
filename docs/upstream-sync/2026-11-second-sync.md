@@ -33,3 +33,11 @@ Journal of the second upstream sync, kept as the work goes. Method: [`../upstrea
   - `upstream_round_test`: OK (87 s). Key store contract test: 4/4 (tier `standard`).
   - `upstream_restart_test` setup, run right after the round: failed at U14 (two backups listed, the round keeps its own). Setup expects a fresh install, as its header says; from an emptied state, setup and restart pass (U6, U8, U14 listed 1 → 0, U11, U19, U9). **Lesson?** Running setup right after the round is an easy mistake; the test plan could say "empty the data between the round and setup".
   - New build output: "Nuget.exe not found, trying to download or use cached version." on each Windows build, harmless.
+
+## Check: the Mac (2026-11-29, partial)
+
+- **Upstream fixed last sync's Apple finding:** its `e1bb30e` updates the four `Package.resolved` files and raises `MACOSX_DEPLOYMENT_TARGET` to 12.0, the two lags noted in the first sync.
+- `~/github/openauthenticator-sync` on the Mac held two uncommitted iOS `Package.resolved` from the first sync (Firebase 12.15 → 13.2 and related); set aside with `git stash push -m "pre-sync-2 Package.resolved"`, not dropped. Branch checked out, `pub get --enforce-lockfile` and codegen OK (61 s).
+- `flutter build macos --debug`: failed in 37 s on signing ("No profiles for 'app.openauthenticator' were found... Automatic signing is disabled"). The sync does not touch signing settings, so this is the Mac's local setup; to investigate. The build rewrote the two macOS `Package.resolved` files (left uncommitted).
+- `flutter build ios --simulator --debug`: not run yet (the first call was a command-line usage error).
+- Paused here (usage limit of the device session).
