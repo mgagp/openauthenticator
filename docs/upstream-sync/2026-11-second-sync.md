@@ -34,10 +34,18 @@ Journal of the second upstream sync, kept as the work goes. Method: [`../upstrea
   - `upstream_restart_test` setup, run right after the round: failed at U14 (two backups listed, the round keeps its own). Setup expects a fresh install, as its header says; from an emptied state, setup and restart pass (U6, U8, U14 listed 1 → 0, U11, U19, U9). **Lesson?** Running setup right after the round is an easy mistake; the test plan could say "empty the data between the round and setup".
   - New build output: "Nuget.exe not found, trying to download or use cached version." on each Windows build, harmless.
 
-## Check: the Mac (2026-11-29, partial)
+## Check: Android emulator (2026-11-29)
+
+- **Key store contract test:** the first run failed to compile (`cannot find symbol io.sentry.flutter.SentryFlutterPlugin` in `GeneratedPluginRegistrant.java`): the local `build/sentry_flutter/` was left from Sentry 10.5, and the sync moved it to 10.7. Deleting that build folder fixed it; then 4/4 (tier `none`, as expected on the emulator). CI starts clean, so it cannot see this. **Lesson?** After a sync that bumps an Android plugin, delete `build/<plugin>/` (or `flutter clean`) before the first local build; added to the method.
+- **`upstream_round_test`:** U1 (intro, empty home), U3 (manual TOTP) and U5 (code equals the reference) pass; it stops at U7, which uses the desktop menu. The round is written for desktop; the Android round stays partly manual (#151).
+- **Screens** (debug APK, 200 s build): home with the + button and the EzKey zone; the "Add a TOTP" dialog now has side margins of about 10 % (upstream removed `AppDialog`'s zero inset padding), which reads better on a phone; the manual entry page is fine.
+- **Seen, not caused by this sync:** on the third intro page ("Synchronize your TOTPs"), the title runs under the status bar with widely spaced lines. Upstream did not touch the intro in this range, so it predates the sync; upstream's UI, left as is (the fork does not open issues upstream).
+
+## Check: the Mac (2026-11-29)
 
 - **Upstream fixed last sync's Apple finding:** its `e1bb30e` updates the four `Package.resolved` files and raises `MACOSX_DEPLOYMENT_TARGET` to 12.0, the two lags noted in the first sync.
-- `~/github/openauthenticator-sync` on the Mac held two uncommitted iOS `Package.resolved` from the first sync (Firebase 12.15 → 13.2 and related); set aside with `git stash push -m "pre-sync-2 Package.resolved"`, not dropped. Branch checked out, `pub get --enforce-lockfile` and codegen OK (61 s).
-- `flutter build macos --debug`: failed in 37 s on signing ("No profiles for 'app.openauthenticator' were found... Automatic signing is disabled"). The sync does not touch signing settings, so this is the Mac's local setup; to investigate. The build rewrote the two macOS `Package.resolved` files (left uncommitted).
-- `flutter build ios --simulator --debug`: not run yet (the first call was a command-line usage error).
-- Paused here (usage limit of the device session).
+- `~/github/openauthenticator-sync` held two uncommitted iOS `Package.resolved` from the first sync; set aside with `git stash push -m "pre-sync-2 Package.resolved"`, not dropped. Branch checked out, `pub get --enforce-lockfile` and codegen OK (61 s). Xcode 27.0, macOS 27.2.1.
+- `flutter build ios --simulator --debug`: OK (141 s). Installed and launched on an iPhone 18 Pro simulator: the intro shows, in French, with no visible error.
+- `flutter build macos --debug`: fails on signing without a local profile ("No profiles for 'app.openauthenticator'"); with `FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO FLUTTER_XCODE_CODE_SIGNING_REQUIRED=NO` in the environment, as CI does, it builds (63 s) and the app starts. No screenshot over ssh (no screen-recording access).
+- The builds rewrote the four `Package.resolved` with patch-level resolutions only (sentry-apple-binaries 9.35 → 9.36, purchases-ios-spm 5.103.1 → 5.103.2, purchases-hybrid-common 20.10 → 21.0); restored, tree clean.
+- **CI:** all five builds green.
