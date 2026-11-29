@@ -162,6 +162,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  /// Lets a tap and its dialog or route animation finish.
+  ///
+  /// `pumpAndSettle` would never return: the TOTP countdown reads `clock.now()` (upstream, 2.1.3), which follows the test's fake time, so its timer keeps scheduling frames.
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   /// Removes the page, so that the TOTP countdown timers stop before the test ends.
   Future<void> unpump(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -202,13 +210,13 @@ void main() {
       await pumpHome(tester, [totp('alice@example.com')]);
 
       await tester.tap(find.byIcon(FLucideIcons.plus).first);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.text(translations.home.addDialog.qrCode.title), findsOneWidget);
       expect(find.text(translations.home.addDialog.manually.title), findsOneWidget);
 
       await tester.tap(find.text(translations.home.addDialog.qrCode.title));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(pushedRoutes, [ScanPage.name]);
 
@@ -219,9 +227,9 @@ void main() {
       await pumpHome(tester, [totp('alice@example.com')]);
 
       await tester.tap(find.byIcon(FLucideIcons.plus).first);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text(translations.home.addDialog.manually.title));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(pushedRoutes, [TotpPage.name]);
 
@@ -245,7 +253,7 @@ void main() {
     /// Opens the search and types [query].
     Future<void> search(WidgetTester tester, String query) async {
       await tester.tap(find.byIcon(FLucideIcons.search).first);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.enterText(find.byType(EditableText), query);
       await tester.pump(const Duration(seconds: 1));
     }

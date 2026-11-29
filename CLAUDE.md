@@ -50,7 +50,7 @@ flutter run
   - `.flutter-version` holds the reference Flutter version (currently 3.50.1 / Dart 3.14.0, since the first upstream sync, #148). `scripts/with-env.*` warn when the active SDK differs. `pubspec.yaml` asks for Dart `^3.14.0`.
   - **No dependency initiative** (see "Upstream alignment"): never run `flutter pub upgrade` and never edit dependency ranges on our own. The lock changes only when an upstream sync changes `pubspec.yaml`: run `flutter pub get` and commit the updated lock in that sync PR. One exception, in a sync only: a git dependency upstream follows without a `ref` (`purchases_dart`) gets `flutter pub upgrade <that package>` when its locked commit no longer fits ([`docs/upstream-sync.md`](docs/upstream-sync.md)). Bump `.flutter-version` only when an upstream change requires a newer SDK.
   - Known and accepted: upstream still depends on the discontinued `forui_assets` (0.25) next to `forui` 0.28 (issue #4, closed as not planned).
-- Run the steps through the wrapper (`scripts/with-env.sh <step>`). `build_runner` is the slow one (~1.5 min cold, 375 outputs); the others take seconds.
+- Run the steps through the wrapper (`scripts/with-env.sh <step>`). `build_runner` is the slow one (~1.5 min cold, about 620 outputs); the others take seconds.
 - `pub get` rewrites `macos/Flutter/GeneratedPluginRegistrant.swift` with LF endings; with `core.autocrlf=true` git then reports it modified with no content diff (`git diff` is empty). Discard it with `git restore`; never commit it unless its content actually changed.
 - `dart run open_authenticator:generate --help` lists the options; defaults point at the official backend with empty Sentry/RevenueCat keys. Never hand-edit `lib/app.dart`; regenerate it.
 - Re-run `build_runner` after changing drift tables, and `slang` after editing translation JSON.
@@ -150,7 +150,7 @@ Fork-only addition (#16): `integration_test` (`sdk: flutter`) is in `dev_depende
 - `lib/flows/` — multi-step user flows (`AppFlow` base) that orchestrate dialogs + model calls (account login, master password, storage migration, email confirmation...).
 - `lib/pages/`, `lib/widgets/` — UI built on **forui** (not plain Material widgets) plus `AppScaffold`.
 - `lib/utils/result/` — sealed `Result<T>` (`ResultSuccess` / `ResultError` / `ResultCancelled`) returned by most model operations; `handler.dart` turns a result into a toast/dialog plus optional Sentry reporting. Prefer returning `Result` over throwing across layers.
-- `lib/i18n/` — slang with namespaces: one JSON file per namespace per locale (`en/`, `fr/`, `de/`, `it/`, `pt/`); `en` is the base locale and keys are camelCase. Access through the generated `translations` object. Translations are community-maintained via the website, and changes to `lib/i18n/**` trigger the docs-site dispatch workflow (`.github/workflows/docs.yml`).
+- `lib/i18n/` — slang with namespaces: one JSON file per namespace per locale (`en/`, `fr/`, `de/`, `it/`, `pt/`, `es/` since 2.1.3; EzKey has only `en` and `fr`, the others fall back to English); `en` is the base locale and keys are camelCase. Access through the generated `translations` object. Translations are community-maintained via the website, and changes to `lib/i18n/**` trigger the docs-site dispatch workflow (`.github/workflows/docs.yml`).
 
 ## Development workflow (this fork)
 

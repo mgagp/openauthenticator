@@ -41,6 +41,7 @@ import 'package:open_authenticator/widgets/dialog/invalid_session_dialog.dart';
 import 'package:open_authenticator/widgets/dialog/totp_limit_dialog.dart';
 import 'package:open_authenticator/widgets/error.dart';
 import 'package:open_authenticator/widgets/migrator.dart';
+import 'package:open_authenticator/widgets/release_update_notice.dart';
 import 'package:open_authenticator/widgets/toast.dart';
 import 'package:open_authenticator/widgets/unlock_challenge.dart';
 import 'package:open_authenticator/widgets/waiting_overlay.dart';
@@ -63,9 +64,11 @@ Future<void> main() async {
       ..show()
       ..focus();
     if (currentPlatform == .linux) {
-      final bool isFlatpak = io.Platform.environment.containsKey('FLATPAK_ID') || io.Platform.environment['container'] == 'flatpak';
-      final String? backend = io.Platform.environment['CONNECTIVITY_BACKEND'];
-      if (isFlatpak || backend == 'portal') {
+      final Map<String, String> environment = io.Platform.environment;
+      final bool isFlatpak = environment.containsKey('FLATPAK_ID') || environment['container'] == 'flatpak';
+      // Strictly confined snaps can only query the network status through the portal (`network-status` plug), not NetworkManager.
+      final bool isSnap = environment.containsKey('SNAP');
+      if (isFlatpak || isSnap || environment['CONNECTIVITY_BACKEND'] == 'portal') {
         ConnectivityPlusLinuxPortalPlugin.registerWith();
       }
     }
@@ -147,6 +150,7 @@ class OpenAuthenticatorApp extends ConsumerWidget {
   }) {
     final FThemeData light = currentPlatform.isDesktop ? greenTheme.light.desktop : greenTheme.light.touch;
     final FThemeData dark = currentPlatform.isDesktop ? greenTheme.dark.desktop : greenTheme.dark.touch;
+    final bool checkForUpdates = showIntroState == 'data' && ReleaseUpdateNotice.assetName.isNotEmpty;
     return MaterialApp(
       key: ValueKey('materialApp.$showIntroState'),
       title: App.appName,
@@ -165,7 +169,7 @@ class OpenAuthenticatorApp extends ConsumerWidget {
         dark: dark,
         child: FToaster(
           child: DesktopWindowFrame(
-            child: child!,
+            child: checkForUpdates ? ReleaseUpdateNotice(child: child!) : child!,
           ),
         ),
       ),
@@ -176,7 +180,7 @@ class OpenAuthenticatorApp extends ConsumerWidget {
               ),
               HomePage.name: (_) => const _RouteWidget(
                 listen: true,
-                rateMyApp: true,
+                rateMyApp: ReleaseUpdateNotice.assetName == '',
                 child: HomePage(),
               ),
               ScanPage.name: (_) => const _RouteWidget(

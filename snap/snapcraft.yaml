@@ -1,6 +1,6 @@
 name: open-authenticator
 title: Open Authenticator
-version: 2.1.0
+version: 2.1.3
 summary: A cross-platform OTP app, free and open-source.
 description: Secure your online accounts with a free, open-source and lovely-crafted app.
 license: GPL-3.0-only
@@ -46,10 +46,12 @@ apps:
     plugs:
       - network
       - network-status
+      - password-manager-service
       - polkit
     slots:
       - open-authenticator-dbus
     environment:
+      CONNECTIVITY_BACKEND: portal
       LD_LIBRARY_PATH: $SNAP/usr/lib/jvm/default-java/lib/server:$LD_LIBRARY_PATH
       XDG_DATA_DIRS: $SNAP/usr/share:$XDG_DATA_DIRS
 
@@ -100,7 +102,7 @@ parts:
       for po in *.po; do
         lang=${po%.po}
         mkdir -p $SNAPCRAFT_PART_INSTALL/usr/share/locale/$lang/LC_MESSAGES
-        msgfmt $po -o $SNAPCRAFT_PART_INSTALL/usr/share/locale/$lang/LC_MESSAGES/app.openauthenticator.mo
+        msgfmt $po -o $SNAPCRAFT_PART_INSTALL/usr/share/locale/$lang/LC_MESSAGES/polkit.app.openauthenticator.mo
       done
     build-packages:
       - gettext
