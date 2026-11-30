@@ -49,3 +49,40 @@ Journal of the second upstream sync, kept as the work goes. Method: [`../upstrea
 - `flutter build macos --debug`: fails on signing without a local profile ("No profiles for 'app.openauthenticator'"); with `FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO FLUTTER_XCODE_CODE_SIGNING_REQUIRED=NO` in the environment, as CI does, it builds (63 s) and the app starts. No screenshot over ssh (no screen-recording access).
 - The builds rewrote the four `Package.resolved` with patch-level resolutions only (sentry-apple-binaries 9.35 → 9.36, purchases-ios-spm 5.103.1 → 5.103.2, purchases-hybrid-common 20.10 → 21.0); restored, tree clean.
 - **CI:** all five builds green.
+
+## Merge (2026-11-29)
+
+PR #167 merged by the maintainer with a merge commit (`155f7c6`), #166 closed. Moratorium lifted.
+
+## Functional session with the maintainer (2026-11-30, about 1 h 30)
+
+On `main` at `155f7c6`, the maintainer at the PC, the Pixel and the Mac.
+
+- **Windows:** the debug install opened on "An error occurred while loading your crypto store": 0 TOTP, unlock method none and only the salt in the Credential Manager, left by older trials (the #49 password). The sync touched neither the crypto store loading nor the unlock code (`git diff --stat db19409 5ca7130 -- lib/core/crypto lib/core/app_unlock`: empty). Data saved (`build\pre-session-2026-11-30`) and cleared; the maintainer says local debug data are disposable. Then intro, manual TOTP, toast at the bottom right, logo picker: all conform.
+- **Pixel:** 2.1.3 installed over 2.1.0 after checking the installed signature is the PC's debug key (`apksigner`), data kept. TOTPs, toast, dialog margins, EzKey zone: conform. Android 13+ also shows its own clipboard preview with the code in clear (#168, upstream finding).
+- **EzKey end to end:** first try through `adb reverse` failed: the address field is prefilled with `https://`, so the app sent TLS to the stack's plain port (`HandshakeException` on the Pixel, `0x16 0x03 0x01` in the Auth API log). Second try was refused before any request (`scan.notAnInvitation`), most likely Gboard's code suggestion pasted the 6-digit code instead of the JSON (unproven: nothing is logged). Through ngrok: enrollment 122 bound and verified, sign-in approved (attempt 10, 26 s). Two binds before the success got 404 from another host (mistyped address). The three points are #172. **Lesson?** For a lab enrollment, ngrok with the prefilled `https://` is the smoothest path; `adb reverse` with `http://localhost` works only if the prefix is replaced.
+- **Mac:** build and intro OK; the unsigned app stops at the master password with upstream's new `SecureStorageWriteException` (data protection keychain needs a team-signed app; the Mac has no signing identity). Not a regression; neither CI nor the first sync ever ran the macOS app. #169.
+- **Readability remarks** from the maintainer: #170 (enrollment tile), #171 (Check button, with #165).
+
+## Retrospective (2026-11-30)
+
+Drafted by Claude; the maintainer agreed to apply the proposals.
+
+**What worked**
+- The method held: trial merge (one conflict, on the ledger), one issue, one PR, merge commit. About 1 h of active work to a green CI, then device checks.
+- The fork's tests caught upstream's `clock` change as named hangs, quickly classified.
+- Running the codegen and tests in the cloud container (Flutter cloned by tag) avoided waiting for the PC for the first checks.
+
+**What cost more than expected**
+- The device session hit its usage limit midway; the Mac and emulator checks moved by an hour.
+- Local build state (stale `build/sentry_flutter/`, macOS signing) failed builds that CI passed.
+- The Windows debug data were in an unexplained state, which looked like a regression until checked.
+
+**Lessons, and where they went**
+- Delete `build/<plugin>/` after a sync bumps an Android plugin; build macOS unsigned on the Mac: added to `upstream-sync.md` step 8.
+- Clear the debug data between the round and `setup`: added to `test-plan.md` § 6.
+- macOS can only be checked to the intro until development signing exists: `test-plan.md` notes, #169.
+- A widget-time change upstream shows up as `pumpAndSettle` hangs: kept here; nothing to change in the method, which already runs tests with `--timeout 60s`.
+- Set aside: running the PC and Mac device checks in parallel (the PC's memory rule stays), and a native Claude Code session on the Mac (#135 stays open for that).
+
+The sync is finished.
