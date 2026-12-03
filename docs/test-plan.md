@@ -98,24 +98,24 @@ One checklist for the whole app, run on each platform and deployment model upstr
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
 | U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (signed, #169) | — | — |
-| U2 | Add a TOTP by camera scan of an `otpauth://` QR | device | pass 11-13 (Pixel) | n/a 11-23 (no scanner on desktop) | — | — | — |
-| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
-| U4 | Add a TOTP from an `otpauth://` link opened from outside the app | emu (`adb shell am start -d`) | pass 11-13 | pass 11-23 (MSIX, running and cold start) | — | — | — |
-| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
-| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 11-22 (auto) | — | — | — |
-| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
-| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 11-22 (auto; #145 fixed upstream) | — | — | — |
-| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 11-22 (auto) | — | — | — |
-| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 11-22 (auto) | — | — | — |
-| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 11-22 (auto) | — | — | — |
-| U12 | App unlock: biometric / system authentication | device | pass 11-22 (Pixel, also started behind the lock screen: #98 fixed upstream) | pass 11-23 (Windows Hello) | — | — | — |
-| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
-| U14 | Manage backups: list, delete | emu | fail #141 | pass 11-22 (auto; #141 fixed upstream) | — | — | — |
-| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 11-22 (auto) | — | — | — |
-| U16 | Account sign-in (email link or a provider) and synchronization with the official backend | device | blocked 11-17 (account) | — | — | — | — |
-| U17 | `openauthenticator://` link handling (debug "Input link" entry) | emu | blocked 11-17 (account) | partial 11-23 (routing through MSIX; sign-in return blocked: account) | — | — | — |
+| U2 | Add a TOTP by camera scan of an `otpauth://` QR | device | pass 11-13 (Pixel) | n/a 11-23 (no scanner on desktop) | n/a 12-03 (no scanner on desktop) | — | — |
+| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | — | — |
+| U4 | Add a TOTP from an `otpauth://` link opened from outside the app | emu (`adb shell am start -d`) | pass 11-13 | pass 11-23 (MSIX, running and cold start) | pass 12-03 (link sent to the running app) | — | — |
+| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | — | — |
+| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
+| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | — | — |
+| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 11-22 (auto; #145 fixed upstream) | pass 12-03 (auto) | — | — |
+| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
+| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
+| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
+| U12 | App unlock: biometric / system authentication | device | pass 11-22 (Pixel, also started behind the lock screen: #98 fixed upstream) | pass 11-23 (Windows Hello) | pass 12-03 (Touch ID) | — | — |
+| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | — | — |
+| U14 | Manage backups: list, delete | emu | fail #141 | pass 11-22 (auto; #141 fixed upstream) | pass 12-03 (auto) | — | — |
+| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
+| U16 | Account sign-in (email link or a provider) and synchronization with the official backend | device | blocked 11-17 (account) | — | blocked 12-03 (account) | — | — |
+| U17 | `openauthenticator://` link handling (debug "Input link" entry) | emu | blocked 11-17 (account) | partial 11-23 (routing through MSIX; sign-in return blocked: account) | partial 12-03 (routing; sign-in return blocked: account) | — | — |
 | U18 | Contributor Plan screen opens (no purchase) | emu | n/a (no RevenueCat key) | — | — | — | — |
-| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 11-22 (auto) | — | — | — |
+| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | — | — |
 
 ### EzKey (where `ezkeySupportedPlatforms` offers it)
 
@@ -131,7 +131,7 @@ One checklist for the whole app, run on each platform and deployment model upstr
 | E8 | Backup keeps the enrollment inventory; restore lists "to re-enroll" | emu | pass 11-13 | — | — | — | — |
 | E9 | Clear data warns about enrollments and deletes their keys | emu | pass 11-13 | — | — | — | — |
 | E10 | HTTPS-only server rule in a profile build | emu (profile) | partial 11-13 | — | — | — | — |
-| E11 | EzKey hidden where it is not offered: the app is upstream's | — | n/a | pass 11-13 | — | — | — |
+| E11 | EzKey hidden where it is not offered: the app is upstream's | — | n/a | pass 11-13 | pass 12-03 | — | — |
 
 ### Deployment models
 
@@ -226,3 +226,5 @@ The Windows column of the upstream round is complete, except U16 and U18 (as on 
 - Fix, in the tests only: `startApp()` in `integration_test/round/round_helpers.dart` builds the manager first on Windows, then calls `main()`; the round tests use it. Any new integration test that starts the app on Windows should do the same.
 - Rerun: `upstream_round_test.dart`, then `upstream_restart_test.dart` with `setup`, `restart` and `links`, all pass from a clean state (53 s, 59 s, 17 s, 6 s after the build). U8 now also finds the TOTP with the issuer's capitals ("Manual"), and U14 no longer lists the deleted backup: both look fixed by the 2026-11 sync (#145, #141); not checked further here.
 - Upstream finding, noted only: the deadlock is in nativeapi's code (leanflutter), reached through upstream's `main.dart`. Reporting it there is a separate decision.
+
+**macOS 27, debug signed with the lab team, 2026-12-03 (#136).** Toolchain and signing: [`apple-lab.md`](apple-lab.md), with `XCODE_XCCONFIG_FILE` set for `flutter test … -d macos` too. The three automated tests pass (`upstream_round_test`, then `upstream_restart_test` with `setup` and `restart`). Between the first and `setup`, the kept backup makes `setup` fail at U14 (two listed): the app's container cannot be read from a terminal, so it was cleared through the app, with a temporary test not committed (unlock, "Clear data", delete the backups). By the maintainer: U4 (`open -a <app> 'otpauth://…'`), U12 (Touch ID: cancel keeps the app locked, the fingerprint unlocks it), U17 (`openauthenticator://purchases/success` shows its toast), E11 (no EzKey zone). U18 not run. The iOS simulator is not part of this entry.
