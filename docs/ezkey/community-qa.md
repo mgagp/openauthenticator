@@ -54,8 +54,9 @@ Traps: a pending request is read only once, and reading it can take more than 10
 | Approve with the challenge code asked for that request | pass; Approve stays disabled until a code is typed |
 | Wrong challenge code | pass: refused, the app says so. The Admin UI blames the device binding instead (EzKey finding) |
 | Leave the request screen (Back) | pass: sent as a refusal |
-| "Confirm before approvals" on, emulator without screen lock, no app unlock method | finding: approved with no prompt (attempt 324). The code lets it through when there is nothing to confirm with (`confirmWithDevice`), though a master password exists and the setting says it is asked |
-| Same, with a screen lock: prompt, then cancel | not run |
+| "Confirm before approvals" on, emulator without screen lock, no app unlock method | finding (#177): approved with no prompt (attempt 324). The code lets it through when there is nothing to confirm with (`confirmWithDevice`), though a master password exists and the setting says it is asked |
+| Same, with a screen lock (PIN): Approve | pass: the PIN is asked, then accepted (attempt 326) |
+| Same, PIN prompt cancelled | pass: back on the request, nothing sent, the attempt expired (327). The page keeps offering Approve after expiry; tapping it says the request has expired |
 
 ## Coming API change
 
