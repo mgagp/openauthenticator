@@ -28,6 +28,12 @@ scripts/qa_demo_device/run.sh down     # the enrollments stay
 - **Storage:** `~/.config/openauthenticator-lab/demo-device-data`, on the host. Losing it loses the administrator's access: keep a copy.
 - **Version:** built from the commit the instance runs (`EZKEY_REF`). After a deployment there, rebuild with the new commit.
 
+## Signing in as `qa-claude`
+
+In a browser profile of its own (never the maintainer's session): type the username, **check "Require challenge code"**, then approve on the dedicated Demo Device with the code shown.
+
+With the box unchecked, when the enrollment requires a code, the sign-in fails at once with "Invalid username" (seen 2026-12-03 on `28a1adb`): the attempt carries a code (`AuthAttemptService` adds the enrollment's requirement), but the login answer does not return it. mgagp/ezkey#1648 makes the code mandatory on every admin sign-in and should close this.
+
 ## Coming API change
 
 EzKey is changing the Authentication API so that the code shown on the sign-in screen selects the attempt (mgagp/ezkey#1646). Phase mgagp/ezkey#1651 is additive. After mgagp/ezkey#1652 is deployed, clients that do not send the code fail, this app included: update `ezkey_dart` and the approval screens in that window.
