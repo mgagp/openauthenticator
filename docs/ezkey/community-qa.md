@@ -34,6 +34,30 @@ In a browser profile of its own (never the maintainer's session): type the usern
 
 With the box unchecked, when the enrollment requires a code, the sign-in fails at once with "Invalid username" (seen 2026-12-03 on `28a1adb`): the attempt carries a code (`AuthAttemptService` adds the enrollment's requirement), but the login answer does not return it. mgagp/ezkey#1648 makes the code mandatory on every admin sign-in and should close this.
 
+## Enrolling the app under test
+
+1. In the tenant, the integration `OA Android` (`oa-android`). Create an enrollment, and **set its user identifier** (here `oa-emulator`): without it, an integration that looks the user up by name cannot reach the enrollment.
+2. The maintainer copies the enrollment code from the enrollment page, pastes it into the app (home +, paste), then gives the server `https://auth-api.ezkey.online` and the 6-digit binding code. The agent does not type tokens into an app connected to a hosted service.
+3. Requests come from "Test authentication" on the enrollment page.
+
+Traps: a pending request is read only once, and reading it can take more than 10 s; after several refusals or wrong codes the server suspends new requests for a few minutes; sign out of the Admin UI at the end, or the session stays.
+
+## Rounds
+
+**2026-12-03, Android emulator (`Medium_Phone_API_37.0`), debug build, app code of `main` after #175, instance at `28a1adb`.**
+
+| Check | Result |
+|---|---|
+| Enroll by pasting the invitation | pass: enrollment verified and active |
+| Approve | pass |
+| Deny | pass |
+| Approve with the challenge code asked for that request | pass; Approve stays disabled until a code is typed |
+| Wrong challenge code | pass: refused, the app says so. The Admin UI blames the device binding instead (EzKey finding) |
+| Leave the request screen (Back) | pass: sent as a refusal |
+| "Confirm before approvals" on, emulator without screen lock, no app unlock method | finding (#177): approved with no prompt (attempt 324). The code lets it through when there is nothing to confirm with (`confirmWithDevice`), though a master password exists and the setting says it is asked |
+| Same, with a screen lock (PIN): Approve | pass: the PIN is asked, then accepted (attempt 326) |
+| Same, PIN prompt cancelled | pass: back on the request, nothing sent, the attempt expired (327). The page keeps offering Approve after expiry; tapping it says the request has expired |
+
 ## Coming API change
 
 EzKey is changing the Authentication API so that the code shown on the sign-in screen selects the attempt (mgagp/ezkey#1646). Phase mgagp/ezkey#1651 is additive. After mgagp/ezkey#1652 is deployed, clients that do not send the code fail, this app included: update `ezkey_dart` and the approval screens in that window.
