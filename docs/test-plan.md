@@ -97,7 +97,7 @@ One checklist for the whole app, run on each platform and deployment model upstr
 
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
-| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
+| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (signed, #169) | — | — |
 | U2 | Add a TOTP by camera scan of an `otpauth://` QR | device | pass 11-13 (Pixel) | n/a 11-23 (no scanner on desktop) | — | — | — |
 | U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 11-13 (auto) | — | — | — |
 | U4 | Add a TOTP from an `otpauth://` link opened from outside the app | emu (`adb shell am start -d`) | pass 11-13 | pass 11-23 (MSIX, running and cold start) | — | — | — |
@@ -139,7 +139,7 @@ One checklist for the whole app, run on each platform and deployment model upstr
 |---|---|---|
 | Android | Play Store APK / AAB, signed by upstream | Debug and profile APKs; release needs upstream's key |
 | Windows | MSIX (Microsoft Store), `protocol_activation` registers the link schemes | Debug `.exe`; the debug build registered as an MSIX in Developer Mode (links, #132). A signed MSIX with a test certificate was not made: trusting the certificate needs admin rights, and it adds nothing for the links |
-| macOS, iOS | App Store, upstream's Apple team | Debug builds, locally signed or unsigned (#135, #136) |
+| macOS, iOS | App Store, upstream's Apple team | Debug builds; macOS signed with the lab team to run ([`apple-lab.md`](apple-lab.md)), unsigned only proves compilation (#135, #136) |
 | Linux | Flatpak (Flathub), Snap | To decide (#138) |
 
 ### Notes per run

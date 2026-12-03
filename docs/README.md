@@ -8,6 +8,8 @@ This fork explores integrating EzKey into Open Authenticator while staying align
 
 For EzKey, this fork is not a reference: EzKey's canonical reference participant is its own mobile app. The fork is the example that a third-party authenticator can take up the EzKey protocol through the authenticator SDK (`ezkey_dart`), and that an adopter can use it as is within its documented limits, on desktop too. EzKey parked its in-house desktop app for this reason (mgagp/ezkey#1491, 2026-11-24).
 
+**Not a product (2026-12-03, #174).** The goal is to show EzKey inside a third-party authenticator. The fork is not published, and maintaining a product of its own (name, backend, stores) is not a short or medium term goal; easy re-integration of upstream stays the posture. Local Apple signing uses a lab identifier, which is not a product identity. If publication is reconsidered, #174 lists what to settle first.
+
 This direction evolves with the project. When it changes, update this section in the PR that records the change.
 
 ## Rules
@@ -29,6 +31,8 @@ This direction evolves with the project. When it changes, update this section in
 | [`ezkey/integrator-guide.md`](ezkey/integrator-guide.md) | Draft guide for adding EzKey to another mobile app, tested by whether a cold agent reaches this fork's decisions |
 | [`code-quality.md`](code-quality.md) | The doctor-curated pass over the fork's own code: analyzers, ranking, suppressions, and the pass notes in `quality/` |
 | [`decision-guide.md`](decision-guide.md) | When to ask the maintainer, what to weigh before proposing a change, where to record the outcome |
+| [`apple-lab.md`](apple-lab.md) | Signed Apple debug builds on the lab Mac |
+| [`ezkey/community-qa.md`](ezkey/community-qa.md) | EzKey checks against the community instance, with the dedicated Demo Device |
 | [`adr/`](adr/) | Decisions with real trade-offs (below) |
 
 ### Architecture decision records

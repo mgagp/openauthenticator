@@ -1,0 +1,19 @@
+# Demo Device dedicated to Open Authenticator QA, against the EzKey community instance.
+# Own project name, port and host storage: independent of the local EzKey stack.
+name: oa-qa-demo-device
+
+services:
+  demo-device:
+    build:
+      context: ${EZKEY_SRC:?set by run.sh}
+      dockerfile: docker/Dockerfile
+      target: demo-device
+    image: oa-qa-demo-device:${EZKEY_REF:?}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EZKEY_AUTH_API_URL: https://auth-api.ezkey.online
+    ports:
+      - "127.0.0.1:3590:8083" # loopback only: it stores device private keys
+    volumes:
+      - ${HOME}/.config/openauthenticator-lab/demo-device-data:/app/data
