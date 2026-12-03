@@ -1,0 +1,7 @@
+// Lab signing of the Apple debug builds (#169): the maintainer's team and a lab identifier,
+// without changing upstream's project files. Use: XCODE_XCCONFIG_FILE=<this file>.
+// Only the Runner target changes identifier. Not a product identity (#174).
+DEVELOPMENT_TEAM = YZZ2XK2NPR
+CODE_SIGN_STYLE = Automatic
+OA_LAB_ID_Runner = io.github.mgagp.openauthenticator
+PRODUCT_BUNDLE_IDENTIFIER = $(OA_LAB_ID_$(TARGET_NAME):default=$(inherited))

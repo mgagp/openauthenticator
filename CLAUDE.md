@@ -73,6 +73,10 @@ adb install build/app/outputs/flutter-apk/app-debug.apk          # or: scripts/w
 - **Expected build warnings** (upstream-owned, left as is): Flutter 3.50 says it will soon drop Gradle 9.3.1, AGP 9.1.1 and Kotlin 2.4.10 (the versions upstream adopted in 2026-11), and that the app and three plugins (`ezkey_keystore`, `purchases_ui_flutter`, `simple_secure_storage_android`) apply the Kotlin Gradle Plugin instead of Built-in Kotlin, which future Flutter versions will reject. Upstream keeps `android.builtInKotlin=false`; the fork follows. `packages/ezkey_keystore/android/build.gradle.kts` repeats the AGP and Kotlin versions of `android/settings.gradle.kts`: update both together.
 - **Screenshots**: `adb exec-out screencap -p` returns a black image when the screen is off or locked (`adb shell dumpsys power | grep mWakefulness`).
 
+## Apple builds and EzKey QA (lab Mac)
+
+Signed macOS debug builds: [`docs/apple-lab.md`](docs/apple-lab.md). EzKey checks favor the community instance and its dedicated Demo Device: [`docs/ezkey/community-qa.md`](docs/ezkey/community-qa.md).
+
 ## Lint / format
 
 - `flutter analyze` (uses `flutter_lints` + the `riverpod_lint` analyzer plugin). Baseline: no issues.
