@@ -34,9 +34,8 @@ void main() {
     final String shown = await expectReferenceCode(tester);
     report('U5', 'shown $shown matches the reference');
 
-    // U7: edit through the desktop menu, then delete.
-    await tapLast(tester, find.byIcon(FLucideIcons.ellipsis).first);
-    await tapLast(tester, find.text(translations.totp.actions.desktopButtons.edit));
+    // U7: edit, then delete.
+    await openTotpAction(tester, 'ManualCo', delete: false);
     await waitFor(tester, find.text(translations.totp.page.title.edit));
     await tester.enterText(find.byType(EditableText).at(2), 'ManualCoEdited');
     await settle(tester, seconds: 2);
@@ -50,8 +49,7 @@ void main() {
     await backupNow(tester);
     await goBack(tester);
 
-    await tapLast(tester, find.byIcon(FLucideIcons.ellipsis).first);
-    await tapLast(tester, find.text(translations.totp.actions.desktopButtons.delete));
+    await openTotpAction(tester, 'ManualCoEdited', delete: true);
     await tapLast(tester, find.text(okLabel(tester)));
     await waitFor(tester, find.textContaining(translations.home.empty.split('\n').first));
     report('U7', 'deleted');

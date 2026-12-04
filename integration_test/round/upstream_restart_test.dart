@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,8 @@ const String _phase = String.fromEnvironment('ROUND_PHASE');
 ///   U19 and U9 everything still there, U10 the TOTP still decrypts; then it clears the data.
 /// - `--dart-define=ROUND_PHASE=links`, on a fresh install: only the intro, leaving an unlocked app for the
 ///   links opened from outside through the MSIX package (U4, U17); clear the data afterwards.
+///
+/// On iOS, run `setup` with `--no-uninstall`: `flutter test` otherwise removes the app after the run.
 ///
 /// Like `upstream_round_test.dart`, it writes to the app's real storage for this build type, and it uses
 /// the system clipboard (U6).
@@ -54,13 +57,13 @@ Future<void> _setup(WidgetTester tester) async {
   await completeIntro(tester);
   await addManualTotp(tester, label: 'carol@example.com', issuer: 'ManualCo');
 
-  // U6: on desktop, a tap on the tile copies the code (there is no copy button). Windows refuses the
+  // U6: on desktop, a tap on the tile copies the code; mobile has a copy button. Windows refuses the
   // clipboard to every process while the session is locked, and the app does not catch that error:
   // probe the clipboard first, and record U6 as blocked rather than fail the round.
   // The code shown before the tap was checked against the reference; a period may roll over in between.
   final String before = await expectReferenceCode(tester);
   if (await _clipboardAvailable()) {
-    await tapLast(tester, find.text('ManualCo'));
+    await tapLast(tester, Platform.isAndroid || Platform.isIOS ? find.byIcon(FLucideIcons.copy) : find.text('ManualCo'));
     final String? copied = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     final hashlib.TOTP reference = hashlib.TOTP(utf8.encode(roundSha1SecretRaw));
     expect([before, pad(reference.value(), 6)], contains(copied));
