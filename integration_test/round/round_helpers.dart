@@ -141,6 +141,31 @@ Future<void> completeIntro(WidgetTester tester) async {
   await waitFor(tester, find.textContaining(translations.home.empty.split('\n').first));
 }
 
+/// Opens the edit or delete action of the only TOTP, issued by [issuer]: from the tile's menu on
+/// desktop, from the dialog a long press opens on mobile.
+Future<void> openTotpAction(WidgetTester tester, String issuer, {required bool delete}) async {
+  if (Platform.isAndroid || Platform.isIOS) {
+    await waitFor(tester, find.text(issuer));
+    // Right after a save, the tile is rebuilt: let it settle.
+    await settle(tester, seconds: 3);
+    // When the dialog opens, the navigator cancels the pointer still down. The live test binding drops that
+    // cancel event unless device events are propagated; the tile's long press recognizer then stays busy and
+    // ignores the next long press.
+    final LiveTestWidgetsFlutterBinding binding = tester.binding as LiveTestWidgetsFlutterBinding;
+    final bool propagated = binding.shouldPropagateDevicePointerEvents;
+    binding.shouldPropagateDevicePointerEvents = true;
+    await tester.longPress(find.text(issuer).last);
+    await settle(tester, seconds: 2);
+    binding.shouldPropagateDevicePointerEvents = propagated;
+    final String title = delete ? translations.totp.actions.mobileDialog.delete.title : translations.totp.actions.mobileDialog.edit.title;
+    await tapLast(tester, find.text(title));
+  } else {
+    await tapLast(tester, find.byIcon(FLucideIcons.ellipsis).first);
+    final String title = delete ? translations.totp.actions.desktopButtons.delete : translations.totp.actions.desktopButtons.edit;
+    await tapLast(tester, find.text(title));
+  }
+}
+
 /// Adds a TOTP by hand with the RFC 6238 SHA-1 secret and the default parameters (U3).
 Future<void> addManualTotp(WidgetTester tester, {required String label, required String issuer}) async {
   await tapLast(tester, find.byIcon(FLucideIcons.plus));
