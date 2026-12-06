@@ -45,7 +45,7 @@ The SDK is pure Dart (`dart:io`, `cryptography`, `pointycastle`); the enrollment
 - Android behaviour is unchanged. Checked on the emulator with `keystore_test` and the e2e, plus the unit tests.
 - A port is: native code behind the channel, the D5 paste entry where there is no camera, then the platform added to `ezkeySupportedPlatforms`, a build and the contract test. No shared Dart change is expected.
 - Windows (#49) brought the build first, then the key store on the TPM (#134). The paste entry of D5 followed (#158). The window handling of D4 followed (#163). Turning EzKey on for Windows now waits for a full trial run on a PC and the maintainer's decision.
-- Apple waits for remote Mac access and a device with a Secure Enclave.
+- macOS: the key store on the Secure Enclave passed the contract test on the lab Mac (#137), and the maintainer enabled macOS on 2026-12-06. iOS waits for an iPhone (hardware tier proof) and stays hidden.
 
 ## References
 

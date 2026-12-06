@@ -5,7 +5,7 @@ import 'package:open_authenticator/utils/platform.dart';
 /// A platform joins only once it has a hardware key store behind the `ezkey_keystore` channel, a way
 /// to enroll in release builds, and a build that was checked. Elsewhere the app stays exactly as
 /// upstream.
-const Set<Platform> ezkeySupportedPlatforms = {Platform.android};
+const Set<Platform> ezkeySupportedPlatforms = {Platform.android, Platform.macOS};
 
 /// Whether EzKey is offered on the current platform. Every EzKey entry point checks it.
 bool get ezkeyAvailable => ezkeySupportedPlatforms.contains(currentPlatform);

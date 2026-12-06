@@ -16,8 +16,14 @@ void main() {
       expect(ezkeyAvailable, isTrue);
     });
 
+    test('is true on macOS', () {
+      currentPlatform = .macOS;
+
+      expect(ezkeyAvailable, isTrue);
+    });
+
     test('is false on every platform without a checked key store yet', () {
-      for (final Platform other in Platform.values.where((value) => value != .android)) {
+      for (final Platform other in Platform.values.where((value) => value != .android && value != .macOS)) {
         currentPlatform = other;
 
         expect(ezkeyAvailable, isFalse, reason: other.name);
