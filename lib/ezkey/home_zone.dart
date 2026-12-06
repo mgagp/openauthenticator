@@ -40,6 +40,9 @@ List<Widget> ezkeyHomeZones(List<Widget> totpChildren) => ezkeyAvailable && totp
 ///
 /// While both zones are expanded, a divider between them sets how the height is shared (#32): drag it,
 /// or use the screen reader's adjust actions; a double tap restores the automatic height.
+///
+/// With too little height for the zones (the keyboard open on a small screen, #185), only the upstream
+/// content shows, as in the original app, until there is room again.
 class EzkeyHomeZones extends ConsumerStatefulWidget {
   /// The upstream home content (TOTP list or empty state, and its add button).
   final Widget totpZone;
@@ -83,14 +86,22 @@ class _EzkeyHomeZonesState extends ConsumerState<EzkeyHomeZones> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           _sharedHeight = constraints.maxHeight - _SplitHandle.height;
-          final _ZonesLayout layout = _layout(zones);
+          // Below the TOTP zone's own minimum there is no room for anything else (#185).
+          final bool tooLow = constraints.maxHeight < _minTotpHeight;
+          final _ZonesLayout layout = tooLow ? const _ZonesLayout(expanded: false, totpExpanded: true, split: false, share: 0) : _layout(zones);
           return Column(
             crossAxisAlignment: .stretch,
             children: [
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                alignment: .topCenter,
-                child: layout.totpExpanded ? const SizedBox(width: double.infinity) : const _TotpCollapsedBar(),
+              // Dropped rather than animated away when too low: a shrinking bar would still overflow. The
+              // wrapper stays, since the upstream content loses its state if the children's types change.
+              SizedBox(
+                child: tooLow
+                    ? null
+                    : AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        alignment: .topCenter,
+                        child: layout.totpExpanded ? const SizedBox(width: double.infinity) : const _TotpCollapsedBar(),
+                      ),
               ),
               Expanded(
                 flex: layout.totpFlex,
@@ -103,16 +114,18 @@ class _EzkeyHomeZonesState extends ConsumerState<EzkeyHomeZones> {
               Expanded(
                 key: _ezkeyZoneKey,
                 flex: layout.ezkeyFlex,
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  alignment: .bottomCenter,
-                  child: layout.expanded
-                      ? _ZoneFrame(
-                          margin: layout.ezkeyMargin,
-                          child: EzkeyHomeZone(fill: layout.ezkeyFills),
-                        )
-                      : const _CollapsedBar(),
-                ),
+                child: tooLow
+                    ? const SizedBox.shrink()
+                    : AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        alignment: .bottomCenter,
+                        child: layout.expanded
+                            ? _ZoneFrame(
+                                margin: layout.ezkeyMargin,
+                                child: EzkeyHomeZone(fill: layout.ezkeyFills),
+                              )
+                            : const _CollapsedBar(),
+                      ),
               ),
             ],
           );

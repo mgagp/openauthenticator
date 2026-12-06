@@ -420,6 +420,45 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // The keyboard can leave the home page only a few dozen pixels (#185).
+    for (final (EzkeyHomeZoneState state, List<int> ids) in [
+      (.auto, <int>[]),
+      (.collapsed, [1]),
+      (.expanded, [1]),
+      (.totpCollapsed, [1]),
+    ]) {
+      for (final double height in [0, 20, 48, 120]) {
+        testWidgets('does not overflow with $height pixels of height (${state.name}, ${ids.length} enrollment)', (tester) async {
+          await pumpZones(tester, [for (final int id in ids) testEnrollment(id)], state: state);
+
+          tester.view.physicalSize = Size(411, height) * tester.view.devicePixelRatio;
+          addTearDown(tester.view.resetPhysicalSize);
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('with too little height, shows only the TOTP content, which keeps its state', (tester) async {
+      await pumpZones(tester, [testEnrollment(1)], totpZone: const _CounterZone(), state: .expanded);
+      await tester.tap(find.text('totp 0'));
+      await tester.pump();
+
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(411, 120) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+
+      expect(find.text('totp 1'), findsOneWidget);
+      expect(find.byType(EzkeyHomeZone), findsNothing);
+
+      tester.view.resetPhysicalSize();
+      await tester.pumpAndSettle();
+
+      expect(find.text('totp 1'), findsOneWidget);
+      expect(find.byType(EzkeyHomeZone), findsOneWidget);
+    });
+
     testWidgets('is collapsed to a bar while there is no enrollment', (tester) async {
       await pumpZones(tester, []);
 
