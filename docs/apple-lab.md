@@ -28,7 +28,7 @@ Run that second command with the Flutter of `.flutter-version` first on `PATH`. 
 
 ## EzKey on Apple platforms
 
-What is missing before macOS and iOS can join `ezkeySupportedPlatforms` ([ADR-0004](adr/0004-ezkey-multi-platform-posture.md) D1), as of 2026-12-05 (#136):
+What is missing before macOS and iOS can join `ezkeySupportedPlatforms` ([ADR-0004](adr/0004-ezkey-multi-platform-posture.md) D1), as of 2026-12-06. macOS joined that day, by the maintainer's decision; the rows below stay to check by hand on it:
 
 | Item | State | Needed |
 |---|---|---|
@@ -36,7 +36,7 @@ What is missing before macOS and iOS can join `ezkeySupportedPlatforms` ([ADR-00
 | Contract test | passes on the MacBook (real Secure Enclave, tier `standard`, 2026-12-06) and on the iOS simulator (tier `none`) | an iPhone for iOS hardware proof (tier `standard`) |
 | Enrollment input | scanning and pasting are written for both | a try on each; scanning on an iPhone |
 | Confirmation before approvals | prompt messages written for both | a try on each; #177 (nothing to confirm with) to settle; Face ID needs #183 |
-| Screens (E1 to E10) | hidden | a round once the platform is enabled |
+| Screens (E1 to E10) | shown on macOS, hidden on iOS | a round on macOS (needs an invitation from the maintainer); iOS once enabled |
 
 ## App Store path
 
