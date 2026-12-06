@@ -1,5 +1,5 @@
 name: ezkey_keystore
-description: EC P-256 signing keys for EzKey device keys, non-exportable (Android Keystore, StrongBox first; Windows TPM through CNG).
+description: EC P-256 signing keys for EzKey device keys, non-exportable (Android Keystore, StrongBox first; Apple Secure Enclave; Windows TPM through CNG).
 version: 0.1.0
 publish_to: none
 
@@ -17,5 +17,11 @@ flutter:
       android:
         package: org.ezkey.keystore
         pluginClass: EzkeyKeystorePlugin
+      ios:
+        pluginClass: EzkeyKeystorePlugin
+        sharedDarwinSource: true
+      macos:
+        pluginClass: EzkeyKeystorePlugin
+        sharedDarwinSource: true
       windows:
         pluginClass: EzkeyKeystorePluginCApi

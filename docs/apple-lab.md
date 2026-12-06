@@ -32,8 +32,8 @@ What is missing before macOS and iOS can join `ezkeySupportedPlatforms` ([ADR-00
 
 | Item | State | Needed |
 |---|---|---|
-| Device key store (#137) | no Darwin implementation of the key store channel | Swift code on the Secure Enclave |
-| Contract test | not runnable before #137 | the MacBook's Secure Enclave for macOS; an iPhone for iOS (the simulator has none: tier `none`) |
+| Device key store (#137) | written (`packages/ezkey_keystore/darwin`, shared by iOS and macOS) | nothing more for macOS |
+| Contract test | passes on the MacBook (real Secure Enclave, tier `standard`, 2026-12-06) and on the iOS simulator (tier `none`) | an iPhone for iOS hardware proof (tier `standard`) |
 | Enrollment input | scanning and pasting are written for both | a try on each; scanning on an iPhone |
 | Confirmation before approvals | prompt messages written for both | a try on each; #177 (nothing to confirm with) to settle; Face ID needs #183 |
 | Screens (E1 to E10) | hidden | a round once the platform is enabled |

@@ -3,8 +3,9 @@
 ///
 /// The channel is the cross-platform contract (docs/adr/0004-ezkey-multi-platform-posture.md): every
 /// platform implementation answers the same methods, arguments, results and error codes, so this
-/// client serves them all. Implemented today on Android (Android Keystore: StrongBox first, then the
-/// TEE).
+/// client serves them all. Implemented on Android (Android Keystore: StrongBox first, then the
+/// TEE), on Windows (TPM through CNG) and on iOS and macOS (Secure Enclave, tier `none` where there
+/// is none: the iOS simulator).
 ///
 /// The tier a platform reports is what its key store says about the key, read back after
 /// generation, never what was requested (#108).

@@ -7,6 +7,7 @@ import Foundation
 
 import app_links
 import connectivity_plus
+import ezkey_keystore
 import file_picker_darwin
 import firebase_core
 import cloud_firestore
@@ -26,6 +27,7 @@ import wakelock_plus
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   AppLinksMacosPlugin.register(with: registry.registrar(forPlugin: "AppLinksMacosPlugin"))
   ConnectivityPlusPlugin.register(with: registry.registrar(forPlugin: "ConnectivityPlusPlugin"))
+  EzkeyKeystorePlugin.register(with: registry.registrar(forPlugin: "EzkeyKeystorePlugin"))
   FilePickerPlugin.register(with: registry.registrar(forPlugin: "FilePickerPlugin"))
   FLTFirebaseCorePlugin.register(with: registry.registrar(forPlugin: "FLTFirebaseCorePlugin"))
   FLTFirebaseFirestorePlugin.register(with: registry.registrar(forPlugin: "FLTFirebaseFirestorePlugin"))
