@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_authenticator/core/app_unlock/methods/method.dart';
+import 'package:open_authenticator/core/settings/app_unlock_method.dart';
 import 'package:open_authenticator/ezkey/backup_inventory.dart';
 import 'package:open_authenticator/ezkey/enrollment_store.dart';
 import 'package:open_authenticator/ezkey/local_confirmation.dart';
@@ -37,6 +39,18 @@ class _StandardSecurity extends EzkeyApprovalSecurityEntry {
   FutureOr<EzkeyApprovalSecurity> build() => EzkeyApprovalSecurity.standard;
 }
 
+/// Serves a fixed app unlock method id.
+class _FixedUnlockMethod extends AppUnlockMethodSettingsEntry {
+  /// The chosen method id.
+  final String methodId;
+
+  /// Creates a new fixed unlock method instance.
+  _FixedUnlockMethod(this.methodId);
+
+  @override
+  FutureOr<String> build() => methodId;
+}
+
 void main() {
   late Platform platform;
   late InMemorySecureValues values;
@@ -49,13 +63,15 @@ void main() {
   tearDown(() => currentPlatform = platform);
 
   /// Shows the EzKey page of a device that holds [enrollments].
-  Future<void> pumpPage(WidgetTester tester, {List<EzkeyEnrollment> enrollments = const []}) async {
+  Future<void> pumpPage(WidgetTester tester, {List<EzkeyEnrollment> enrollments = const [], String unlockMethod = NoneAppUnlockMethod.kMethodId, bool deviceCanConfirm = true}) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           ezkeyEnrollmentsProvider.overrideWith(() => _FixedEnrollments(enrollments)),
           ezkeyEnrollmentStoreProvider.overrideWith((ref) async => SecureEzkeyEnrollmentStore(values)),
           ezkeyApprovalSecurityProvider.overrideWith(_StandardSecurity.new),
+          appUnlockMethodSettingsEntryProvider.overrideWith(() => _FixedUnlockMethod(unlockMethod)),
+          ezkeyDeviceCanConfirmProvider.overrideWith((ref) async => deviceCanConfirm),
         ],
         child: TranslationProvider(
           child: MaterialApp(
@@ -72,6 +88,18 @@ void main() {
   }
 
   group('EzkeyPage', () {
+    for (final (String method, bool canConfirm, bool warns) in [
+      (NoneAppUnlockMethod.kMethodId, false, true),
+      (NoneAppUnlockMethod.kMethodId, true, false),
+      (MasterPasswordAppUnlockMethod.kMethodId, false, false),
+    ]) {
+      testWidgets('says the master password will be asked: $warns (unlock method $method, device can confirm: $canConfirm)', (tester) async {
+        await pumpPage(tester, unlockMethod: method, deviceCanConfirm: canConfirm);
+
+        expect(find.textContaining(translations.ezkey.security.noDeviceLock), warns ? findsOneWidget : findsNothing);
+      });
+    }
+
     testWidgets('with no enrollment, says so and shows no list', (tester) async {
       await pumpPage(tester);
 

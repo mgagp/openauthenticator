@@ -121,7 +121,7 @@ void main() {
     late int deviceConfirmations;
 
     /// Returns a container whose app unlock method is [unlockMethod] and whose device prompt answers [deviceConfirmed].
-    ProviderContainer createContainer(_FixedUnlockMethod unlockMethod, {bool deviceConfirmed = true}) {
+    ProviderContainer createContainer(_FixedUnlockMethod unlockMethod, {bool? deviceConfirmed = true}) {
       deviceConfirmations = 0;
       final ProviderContainer container = ProviderContainer(
         overrides: [
@@ -170,6 +170,28 @@ void main() {
       expect(deviceConfirmations, 1);
       expect(unlockMethod.reasons, isEmpty);
     });
+
+    test('asks for the master password when the device has nothing to confirm with', () async {
+      final _FixedUnlockMethod unlockMethod = _FixedUnlockMethod(NoneAppUnlockMethod.kMethodId, const ResultSuccess(value: 'password'));
+      final ProviderContainer container = createContainer(unlockMethod, deviceConfirmed: null);
+
+      final bool confirmed = await container.read(ezkeyApprovalConfirmationProvider)(_NoInteraction());
+
+      expect(confirmed, isTrue);
+      expect(deviceConfirmations, 1);
+      expect(unlockMethod.reasons, [UnlockReason.sensibleAction]);
+    });
+
+    test('with nothing on the device, a cancelled master password refuses', () async {
+      final _FixedUnlockMethod unlockMethod = _FixedUnlockMethod(NoneAppUnlockMethod.kMethodId, const ResultCancelled());
+      final ProviderContainer container = createContainer(unlockMethod, deviceConfirmed: null);
+
+      final bool approval = await container.read(ezkeyApprovalConfirmationProvider)(_NoInteraction());
+      final bool downgrade = await container.read(ezkeyDowngradeConfirmationProvider)(_NoInteraction());
+
+      expect(approval, isFalse);
+      expect(downgrade, isFalse);
+    });
   });
 
   group('EzkeyDeviceConfirmation', () {
@@ -177,7 +199,7 @@ void main() {
     late int prompts;
 
     /// Returns a confirmation on [promptWindow] whose prompt runs [answer].
-    EzkeyDeviceConfirmation createConfirmation(Future<bool> Function() answer, {_FakeWindow? promptWindow, bool refocus = true}) {
+    EzkeyDeviceConfirmation createConfirmation(Future<bool?> Function() answer, {_FakeWindow? promptWindow, bool refocus = true}) {
       prompts = 0;
       return EzkeyDeviceConfirmation(
         window: () => promptWindow,
@@ -195,7 +217,7 @@ void main() {
     test('without a window (mobile), only the prompt runs', () async {
       final EzkeyDeviceConfirmation confirmation = createConfirmation(() async => true);
 
-      final bool confirmed = await confirmation(title: 'Title', reason: 'Reason');
+      final bool? confirmed = await confirmation(title: 'Title', reason: 'Reason');
 
       expect(confirmed, isTrue);
       expect(prompts, 1);
@@ -204,7 +226,7 @@ void main() {
     test('keeps the window in front during the prompt, then restores it and refocuses it', () async {
       final EzkeyDeviceConfirmation confirmation = createConfirmation(() async => true, promptWindow: window);
 
-      final bool confirmed = await confirmation(title: 'Title', reason: 'Reason');
+      final bool? confirmed = await confirmation(title: 'Title', reason: 'Reason');
 
       expect(confirmed, isTrue);
       expect(window.calls, ['focus', 'onTop:true', 'prompt', 'onTop:false', 'blur', 'focus']);
@@ -224,7 +246,7 @@ void main() {
     test('restores the window after a cancelled prompt', () async {
       final EzkeyDeviceConfirmation confirmation = createConfirmation(() async => false, promptWindow: window);
 
-      final bool confirmed = await confirmation(title: 'Title', reason: 'Reason');
+      final bool? confirmed = await confirmation(title: 'Title', reason: 'Reason');
 
       expect(confirmed, isFalse);
       expect(window.calls, ['focus', 'onTop:true', 'prompt', 'onTop:false', 'blur', 'focus']);
@@ -250,8 +272,8 @@ void main() {
       final Completer<bool> answer = Completer<bool>();
       final EzkeyDeviceConfirmation confirmation = createConfirmation(() => answer.future, promptWindow: window);
 
-      final Future<bool> first = confirmation(title: 'Title', reason: 'Reason');
-      final bool second = await confirmation(title: 'Title', reason: 'Reason');
+      final Future<bool?> first = confirmation(title: 'Title', reason: 'Reason');
+      final bool? second = await confirmation(title: 'Title', reason: 'Reason');
       answer.complete(true);
 
       expect(second, isFalse);
