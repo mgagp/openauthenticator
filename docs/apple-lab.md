@@ -26,6 +26,28 @@ xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Deb
 
 Run that second command with the Flutter of `.flutter-version` first on `PATH`. Another maintainer sets their own team and identifier in the xcconfig.
 
+## EzKey on Apple platforms
+
+What is missing before macOS and iOS can join `ezkeySupportedPlatforms` ([ADR-0004](adr/0004-ezkey-multi-platform-posture.md) D1), as of 2026-12-05 (#136):
+
+| Item | State | Needed |
+|---|---|---|
+| Device key store (#137) | no Darwin implementation of the key store channel | Swift code on the Secure Enclave |
+| Contract test | not runnable before #137 | the MacBook's Secure Enclave for macOS; an iPhone for iOS (the simulator has none: tier `none`) |
+| Enrollment input | scanning and pasting are written for both | a try on each; scanning on an iPhone |
+| Confirmation before approvals | prompt messages written for both | a try on each; #177 (nothing to confirm with) to settle; Face ID needs #183 |
+| Screens (E1 to E10) | hidden | a round once the platform is enabled |
+
+## App Store path
+
+Upstream ships iOS and macOS through the App Store, under `app.openauthenticator` and its own Apple team.
+
+- **Validated here:** debug builds, macOS signed with the lab team and identifier, iOS on the simulator ([`test-plan.md`](test-plan.md) § 6).
+- **Possible, not tried:** a development install on an iPhone with the lab team.
+- **Not possible without upstream:** building, signing or updating the published app.
+- **Set aside:** publishing the fork under an identifier of its own (#174, `README.md` § Direction).
+- **Not validated:** account sign-in and synchronization (U16).
+
 ## Not covered
 
-iOS devices, distribution signing and the App Store: the fork is not published (`docs/README.md` § Direction).
+iOS devices, distribution signing and publication.
