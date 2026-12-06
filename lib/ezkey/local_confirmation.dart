@@ -103,33 +103,40 @@ final ezkeyDowngradeConfirmationProvider = Provider<Future<bool> Function(AppUnl
 
 /// The device credential prompt with the desktop window kept in front (see [EzkeyDeviceConfirmation]),
 /// replaceable in tests.
-final ezkeyDeviceConfirmationProvider = Provider<Future<bool> Function({required String title, required String reason})>((ref) => EzkeyDeviceConfirmation().call);
+final ezkeyDeviceConfirmationProvider = Provider<Future<bool?> Function({required String title, required String reason})>((ref) => EzkeyDeviceConfirmation().call);
+
+/// Whether the device has a screen lock or a biometric to confirm with, replaceable in tests.
+final FutureProvider<bool> ezkeyDeviceCanConfirmProvider = FutureProvider.autoDispose<bool>((ref) => LocalAuthentication().isDeviceSupported());
 
 /// Returns whether the user confirmed with the app unlock method they chose (#83): an EzKey approval
 /// is one of upstream's sensitive actions, so the master password or upstream's local auth prompt is
 /// asked through [interaction]. Without an app unlock method, upstream would ask for the master
-/// password; the device credential is asked instead, with [title] and [reason], as before #83.
+/// password; the device credential is asked instead, with [title] and [reason], as before #83. On a
+/// device with nothing to confirm with, the master password is asked after all (#177).
 Future<bool> confirmWithAppUnlockMethod(Ref ref, AppUnlockInteraction interaction, {required String title, required String reason}) async {
   final String unlockMethodId = await ref.read(appUnlockMethodSettingsEntryProvider.future);
   if (unlockMethodId == NoneAppUnlockMethod.kMethodId) {
-    return ref.read(ezkeyDeviceConfirmationProvider)(title: title, reason: reason);
+    final bool? confirmed = await ref.read(ezkeyDeviceConfirmationProvider)(title: title, reason: reason);
+    if (confirmed != null) {
+      return confirmed;
+    }
+    // For a sensitive action without an unlock method, upstream asks for the master password.
   }
   final Result result = await ref.read(appUnlockMethodSettingsEntryProvider.notifier).unlockWithCurrentMethod(interaction, UnlockReason.sensibleAction);
   return result is ResultSuccess;
 }
 
-/// Returns whether the user confirmed with the device credential or a biometric. A device without a
-/// screen lock has nothing to confirm with, so the action goes on; a cancelled or failed prompt
-/// returns `false`.
+/// Returns whether the user confirmed with the device credential or a biometric: `false` after a
+/// cancelled or failed prompt, `null` on a device with nothing to confirm with (no screen lock).
 ///
 /// Passes the prompt messages of every platform `local_auth` supports, like upstream's
 /// `LocalAuthenticationDefault`, so a port needs no change here (ADR-0004). The desktop window is
 /// handled around this prompt by [EzkeyDeviceConfirmation].
-Future<bool> confirmWithDevice({required String title, required String reason}) async {
+Future<bool?> confirmWithDevice({required String title, required String reason}) async {
   final LocalAuthentication localAuthentication = LocalAuthentication();
   try {
     if (!await localAuthentication.isDeviceSupported()) {
-      return true;
+      return null;
     }
     return await localAuthentication.authenticate(
       localizedReason: reason,
@@ -150,7 +157,7 @@ Future<bool> confirmWithDevice({required String title, required String reason}) 
     );
   } on LocalAuthException catch (ex) {
     debugPrint('EzKey local confirmation: ${ex.code.name}');
-    return ex.code == LocalAuthExceptionCode.noCredentialsSet;
+    return ex.code == LocalAuthExceptionCode.noCredentialsSet ? null : false;
   }
 }
 
@@ -213,7 +220,7 @@ class EzkeyDeviceConfirmation {
   final bool _refocusAfterPrompt;
 
   /// Opens the device credential prompt.
-  final Future<bool> Function({required String title, required String reason}) _prompt;
+  final Future<bool?> Function({required String title, required String reason}) _prompt;
 
   /// Whether a prompt is open.
   bool _confirming = false;
@@ -223,13 +230,13 @@ class EzkeyDeviceConfirmation {
   EzkeyDeviceConfirmation({
     EzkeyPromptWindow? Function()? window,
     bool? refocusAfterPrompt,
-    Future<bool> Function({required String title, required String reason})? prompt,
+    Future<bool?> Function({required String title, required String reason})? prompt,
   }) : _window = window ?? _currentPromptWindow,
        _refocusAfterPrompt = refocusAfterPrompt ?? const {Platform.windows, Platform.macOS}.contains(currentPlatform),
        _prompt = prompt ?? confirmWithDevice;
 
-  /// Returns whether the user confirmed, with [title] and [reason] shown by the prompt.
-  Future<bool> call({required String title, required String reason}) async {
+  /// Returns what [confirmWithDevice] answered, with [title] and [reason] shown by the prompt.
+  Future<bool?> call({required String title, required String reason}) async {
     if (_confirming) {
       return false;
     }

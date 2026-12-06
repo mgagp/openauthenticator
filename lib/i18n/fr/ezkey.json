@@ -72,6 +72,7 @@
       "title": "Confirmer avant d'approuver",
       "subtitle": "Avant d'approuver une connexion, demander ce qui déverrouille l'app : mot de passe maître, empreinte, visage ou code de l'appareil. Refuser ne le demande jamais."
     },
+    "noDeviceLock": "Cet appareil n'a pas de verrouillage d'écran : votre mot de passe maître sera demandé. Configurez un verrouillage d'écran ou la biométrie pour confirmer plus vite.",
     "downgradeTitle": "Désactiver la confirmation",
     "downgradeReason": "Confirmez que c'est vous pour ne plus confirmer avant d'approuver."
   },
