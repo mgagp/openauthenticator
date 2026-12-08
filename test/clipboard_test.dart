@@ -4,8 +4,9 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_authenticator/themes.dart';
 import 'package:open_authenticator/utils/clipboard.dart';
+import 'package:open_authenticator/utils/platform.dart';
 
-/// Checks feedback and toast placement when the clipboard is locked.
+/// Checks feedback and toast placement when the clipboard is locked, and how sensitive texts are copied.
 void main() {
   for (final persistent in [false, true]) {
     testWidgets('a locked clipboard is retried once (persistent: $persistent)', (tester) async {
@@ -52,6 +53,58 @@ void main() {
       final Offset screenCenter = tester.getCenter(find.byType(FToaster));
       expect(toastCenter.dx, closeTo(screenCenter.dx, 1));
       expect(toastCenter.dy, greaterThan(screenCenter.dy));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final (platform, sensitive, expectedChannel) in [
+    (Platform.android, true, 'app.openauthenticator.clipboard'),
+    (Platform.android, false, 'flutter/platform'),
+    (Platform.iOS, true, 'flutter/platform'),
+  ]) {
+    testWidgets('a ${sensitive ? 'sensitive' : 'regular'} text is copied through $expectedChannel on ${platform.name}', (tester) async {
+      final Platform previousPlatform = currentPlatform;
+      currentPlatform = platform;
+      addTearDown(() => currentPlatform = previousPlatform);
+      final copies = <(String, Object?)>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copies.add((SystemChannels.platform.name, (call.arguments as Map)['text']));
+        }
+        return null;
+      });
+      const sensitiveChannel = MethodChannel('app.openauthenticator.clipboard');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(sensitiveChannel, (call) async {
+        if (call.method == 'setSensitiveText') {
+          copies.add((sensitiveChannel.name, (call.arguments as Map)['text']));
+        }
+        return null;
+      });
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(sensitiveChannel, null);
+      });
+
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => FTheme(data: greenTheme.light.touch, child: child!),
+          home: FToaster(
+            child: Builder(
+              builder: (value) {
+                context = value;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      await copyText(context, '123456', confirmation: 'Copied fixture', sensitive: sensitive);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(copies, [(expectedChannel, '123456')]);
+      expect(find.text('Copied fixture'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   }
