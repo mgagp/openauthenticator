@@ -19,7 +19,7 @@ The scan does not fit the protocol or this goal:
 ## Decision
 
 1. **A check targets one enrollment.** `EzkeyActions.checkPending` takes one enrollment, and the app has no scan.
-2. **Each home row has its own "Check" button.** A login stays one tap, and the user names the service they are signing in to. It carries its own semantics label naming the service.
+2. **Each home row has its own "Check" button.** A login stays one tap, and the user names the service they are signing in to. It carries its own semantics label naming the service. Its look (#171, option A chosen by the maintainer on 2026-12-10): it keeps the word, since EzKey has no push and the word tells the user to check, with the height, radius and leading icon of upstream's row buttons, filled with the EzKey blue (white on that blue reads better than blue on a light tint). A round icon button was set aside: it would imitate upstream's single global "+".
 3. **The rest of the row opens the enrollment page**, as before. It keeps its own check, for a user who wants to read the details first. A tap meant to read details never claims an attempt.
 4. **The EzKey page has no check.** It keeps settings and the list of enrollments, each leading to its page.
 
