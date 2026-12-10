@@ -17,6 +17,7 @@ import 'package:open_authenticator/ezkey/to_reenroll.dart';
 import 'package:open_authenticator/ezkey/widgets/enrollment_tile.dart';
 import 'package:open_authenticator/i18n/translations.g.dart';
 import 'package:open_authenticator/spacing.dart';
+import 'package:open_authenticator/utils/color.dart';
 import 'package:open_authenticator/widgets/button_text.dart';
 import 'package:open_authenticator/widgets/clickable.dart';
 import 'package:open_authenticator/widgets/dialog/app_dialog.dart';
@@ -24,6 +25,10 @@ import 'package:open_authenticator/widgets/sized_scalable_image.dart';
 
 /// The EzKey brand blue (EzKey `ezkey_mobile` theme `primary`, also in its logo).
 const Color kEzkeyBlue = Color(0xFF3076DF);
+
+/// The EzKey blue of a hovered or pressed button, a little darker like the upstream add button
+/// (`lib/pages/home/scroll/fab.dart`).
+final Color kEzkeyBlueHovered = kEzkeyBlue.darken(amount: 0.05);
 
 /// Puts the upstream home content and the EzKey zone side by side (ADR-0003).
 ///
@@ -608,13 +613,17 @@ class _CheckButton extends ConsumerWidget {
       excludeSemantics: true,
       child: FButton(
         key: ValueKey('ezkey-home-check-${enrollment.localId}'),
-        size: .sm,
+        // Upstream's row actions are buttons of the default size, with an icon before the word (backups,
+        // sync issues): same height and radius here (#171). Filled with the EzKey blue in every state, a
+        // little darker on hover and press (#165): white on that blue reads better than blue on a light tint.
+        // The word stays: EzKey has no push, so it tells the user to check.
         mainAxisSize: .min,
-        // The whole zone uses the EzKey blue.
         style: .delta(
           decoration: .delta(
             [
-              .base(const .boxDelta(color: kEzkeyBlue)),
+              .all(const .shapeDelta(color: kEzkeyBlue)),
+              .match({.hovered}, .shapeDelta(color: kEzkeyBlueHovered)),
+              .match({.pressed}, .shapeDelta(color: kEzkeyBlueHovered)),
             ],
           ),
           contentStyle: .delta(
@@ -623,9 +632,15 @@ class _CheckButton extends ConsumerWidget {
                 .all(const .delta(color: Colors.white)),
               ],
             ),
+            iconStyle: .delta(
+              [
+                .all(const .delta(color: Colors.white)),
+              ],
+            ),
           ),
         ),
         onPress: onPress,
+        prefix: const Icon(FLucideIcons.refreshCw),
         child: ButtonText(translations.ezkey.home.check),
       ).clickable(),
     );
@@ -928,33 +943,36 @@ class _AddButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: translations.ezkey.page.add,
-    child: ClickableButton(
-      key: const ValueKey('ezkey-home-add'),
-      style: .delta(
-        decoration: .delta([
-          .base(
-            .value(
-              BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: context.theme.style.shadow,
-                color: kEzkeyBlue,
-              ),
-            ),
-          ),
-        ]),
+  Widget build(BuildContext context) {
+    BoxDecoration circle(Color color) => BoxDecoration(
+      shape: BoxShape.circle,
+      boxShadow: context.theme.style.shadow,
+      color: color,
+    );
+    return Semantics(
+      button: true,
+      label: translations.ezkey.page.add,
+      child: ClickableButton(
+        key: const ValueKey('ezkey-home-add'),
+        // A blue circle in every state, darker on hover and press: setting the base only would let those states
+        // fall back to the theme's primary rounded rectangle (#165).
+        style: .delta(
+          decoration: .delta([
+            .all(.value(circle(kEzkeyBlue))),
+            .match({.hovered}, .value(circle(kEzkeyBlueHovered))),
+            .match({.pressed}, .value(circle(kEzkeyBlueHovered))),
+          ]),
+        ),
+        mainAxisSize: .min,
+        onPress: onPress,
+        child: const Icon(
+          FLucideIcons.plus,
+          size: 40,
+          color: Colors.white,
+        ),
       ),
-      mainAxisSize: .min,
-      onPress: onPress,
-      child: const Icon(
-        FLucideIcons.plus,
-        size: 40,
-        color: Colors.white,
-      ),
-    ),
-  );
+    );
+  }
 }
 
 /// A home zone frame: a rounded border, the same for both zones, thick enough to notice. Unframed,
