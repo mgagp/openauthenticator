@@ -5,7 +5,7 @@
 // Usage (from the repository root, with the stack up):
 //   scripts/with-env.sh dart scripts/ezkey_lab.dart invite [--name <enrollment name>]
 //   scripts/with-env.sh dart scripts/ezkey_lab.dart attempt <enrollmentId> [--title ...] [--message ...] [--challenge] [--no-wait]
-//   scripts/with-env.sh dart scripts/ezkey_lab.dart e2e [--device emulator-5554] [--test integration_test/ezkey/enrollment_ui_test.dart]
+//   scripts/with-env.sh dart scripts/ezkey_lab.dart e2e [--device emulator-5554|windows] [--test integration_test/ezkey/enrollment_ui_test.dart]
 //
 // Admin API calls need a bearer token: the script logs in as the clean-start administrator and
 // approves that login itself through the stack's Demo Device web UI (lab only). The token and one
@@ -20,6 +20,9 @@ import 'package:http/http.dart' as http;
 
 /// The lab integration code (created on first use).
 const String integrationCode = 'oa-lab';
+
+/// The `flutter test -d` values of desktop targets, which run on this machine instead of through adb.
+const Set<String> desktopDevices = {'windows', 'macos', 'linux'};
 
 /// Where cached secrets go.
 final Directory stateDirectory = Directory('build/ezkey-lab');
@@ -143,12 +146,15 @@ Future<int> e2e(String device, String testPath) async {
     device,
     '--dart-define=EZKEY_LAB_ENROLLMENT_CODE=${invitation['code']}',
     '--dart-define=EZKEY_LAB_ENROLLMENT_CHALLENGE=${invitation['enrollmentChallenge']}',
+    // A desktop app reaches the stack directly; the test's default is the emulator's alias for the host.
+    if (desktopDevices.contains(device)) '--dart-define=EZKEY_LAB_AUTH_URL=http://localhost:8080',
   ]);
   final Directory screens = Directory('${stateDirectory.path}/screens')..createSync(recursive: true);
   test.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
     stdout.writeln(line);
     final RegExpMatch? screen = RegExp(r'EZKEY_LAB_SCREEN (\S+)').firstMatch(line);
-    if (screen != null) {
+    // Screenshots go through adb, so only from an Android device (#151: a desktop run logs the screens only).
+    if (screen != null && !desktopDevices.contains(device)) {
       Process.run('adb', [
         '-s',
         device,

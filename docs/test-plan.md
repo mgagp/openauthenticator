@@ -97,31 +97,31 @@ One checklist for the whole app, run on each platform and deployment model upstr
 
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
-| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (signed, #169) | pass 12-03 (auto) | — |
+| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (signed, #169) | pass 12-03 (auto) | — |
 | U2 | Add a TOTP by camera scan of an `otpauth://` QR | device | pass 11-13 (Pixel) | n/a 11-23 (no scanner on desktop) | n/a 12-03 (no scanner on desktop) | n/a 12-03 (no camera in the simulator) | — |
-| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U4 | Add a TOTP from an `otpauth://` link opened from outside the app | emu (`adb shell am start -d`) | pass 11-13 | pass 11-23 (MSIX, running and cold start) | pass 12-03 (link sent to the running app) | blocked 12-03 (iOS gives the link to Apple Passwords) | — #182 |
-| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 11-22 (auto; #145 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 12-10 (auto; #145 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U12 | App unlock: biometric / system authentication | device | pass 11-22 (Pixel, also started behind the lock screen: #98 fixed upstream) | pass 11-23 (Windows Hello) | pass 12-03 (Touch ID) | pass 12-03 (simulated Face ID) | —; not shown for a device, #183 |
-| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 11-13 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U14 | Manage backups: list, delete | emu | fail #141 | pass 11-22 (auto; #141 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U14 | Manage backups: list, delete | emu | fail #141 | pass 12-10 (auto; #141 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U16 | Account sign-in (email link or a provider) and synchronization with the official backend | device | blocked 11-17 (account) | — | blocked 12-03 (account) | blocked 12-03 (account) | — |
 | U17 | `openauthenticator://` link handling (debug "Input link" entry) | emu | blocked 11-17 (account) | partial 11-23 (routing through MSIX; sign-in return blocked: account) | partial 12-03 (routing; sign-in return blocked: account) | partial 12-03 (routing; sign-in return blocked: account) | — |
 | U18 | Contributor Plan screen opens (no purchase) | emu | n/a (no RevenueCat key) | — | — | n/a (no RevenueCat key) | n/a (no RevenueCat key) |
-| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 11-22 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 
 ### EzKey (where `ezkeySupportedPlatforms` offers it)
 
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
-| E1 | Key store contract (`keystore_test.dart`), tier read back from the key | auto | pass 11-13 | — | — | — | — |
+| E1 | Key store contract (`keystore_test.dart`), tier read back from the key | auto | pass 11-13 | pass 12-10 (TPM, `standard`; EzKey still hidden) | — | — | — |
 | E2 | Enroll, check, approve through the providers against the live stack (`live_stack_test.dart`) | auto | pass 11-13 | — | — | — | — |
 | E3 | Enroll and approve through the screens (`enrollment_ui_test.dart`) | auto | pass 11-13 | — | — | — | — |
 | E4 | Enroll by camera scan of the invitation QR | device | pass 11-13 (Pixel) | — | — | — | — |
@@ -231,5 +231,7 @@ The Windows column of the upstream round is complete, except U16 and U18 (as on 
 
 **iOS 27 simulator (iPhone 17e), debug with the lab identifier, 2026-12-03 (#136).** Run on a simulator of its own, with `XCODE_XCCONFIG_FILE` set and `-d <udid>`. The three automated tests pass; run `setup` with `--no-uninstall`, otherwise `flutter test` removes the app and `restart` finds a fresh install. The simulator's keychain survives an uninstall: between runs, `xcrun simctl uninstall <udid> <bundle id>`, then `xcrun simctl keychain <udid> reset`. By hand: U12 (Face ID enrolled and matched with `notifyutil` in the simulator: an unknown face is refused, cancel keeps the app locked, a matching face unlocks it), U17 (`xcrun simctl openurl <udid> openauthenticator://purchases/success`, confirmed in the system prompt, shows its toast), E11 (no EzKey zone). U4: the app declares the `otpauth` scheme, but `simctl openurl` of such a link opens Apple's Passwords app; not tried on a device (#182). U12 passed without `NSFaceIDUsageDescription`, which a real iPhone requires (#183). U18: the Contributor Plan entry is disabled without upstream's RevenueCat key. E1 to E10 do not apply while EzKey is hidden on Apple platforms ([`apple-lab.md`](apple-lab.md) § EzKey on Apple platforms).
 
-**Automated round on Android, 2026-12-05 (#151).** On an emulator of its own (`pixel_7`, API 37, on the Mac), since the round expects a fresh install and removes the app: never run it on a device or emulator holding data to keep. `upstream_round_test` (U1, U3, U5, U7, U13, U15), then `upstream_restart_test` with `setup` (U6, U8 to U11, U14; with `--no-uninstall`) and `restart` (U9, U11, U19). `restart` passes with the fix of #185, found by this round. Windows was not rerun since the round learned the mobile gestures (#179).
+**Automated round on Android, 2026-12-05 (#151).** On an emulator of its own (`pixel_7`, API 37, on the Mac), since the round expects a fresh install and removes the app: never run it on a device or emulator holding data to keep. `upstream_round_test` (U1, U3, U5, U7, U13, U15), then `upstream_restart_test` with `setup` (U6, U8 to U11, U14; with `--no-uninstall`) and `restart` (U9, U11, U19). `restart` passes with the fix of #185, found by this round.
+
+**Windows 11, debug, 2026-12-10 (#151), after the round learned the mobile gestures.** `main` at bd9cadd. The maintainer's debug data saved, cleared and restored around the runs (`scripts/windows_round_data.ps1`, restore checked byte for byte). `upstream_round_test` (53 s after the build), then, after clearing the data, `upstream_restart_test` with `setup` (59 s) and `restart` (17 s) all pass: the desktop path of the helpers still works. `links` was not rerun (it needs the MSIX package and a person to open the links). `keystore_test.dart` passes (4/4, tier `standard` on the TPM, 7/16 high-S).
 
