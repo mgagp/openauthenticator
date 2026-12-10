@@ -70,7 +70,7 @@ class EzkeyActions {
     } on EzkeyValidationException {
       // The kind and length only, never the content, which may hold a token: enough to tell afterwards a
       // keyboard suggestion (six digits) from a cut invitation (#172).
-      debugPrint('EzKey: the content is not an invitation (${describeNotAnInvitation(rawCode)})');
+      debugPrint('EzKey: unparsed content (${describeUnparsedCode(rawCode)})');
       showEzkeyErrorToast(context, text: translations.ezkey.scan.notAnInvitation);
       return null;
     }
@@ -78,7 +78,7 @@ class EzkeyActions {
 
   /// Describes [rawCode] for the log without revealing it: its kind and its length.
   @visibleForTesting
-  static String describeNotAnInvitation(String rawCode) {
+  static String describeUnparsedCode(String rawCode) {
     final String trimmed = rawCode.trim();
     final String kind = switch (trimmed) {
       '' => 'empty',

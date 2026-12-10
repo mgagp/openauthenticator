@@ -239,7 +239,7 @@ void main() {
       final String log = await logged(() => paste(tester, '655174'));
 
       expect(find.text(translations.ezkey.scan.notAnInvitation), findsOneWidget);
-      expect(log, contains('not an invitation (digits only, 6 characters)'));
+      expect(log, contains('EzKey: unparsed content (digits only, 6 characters)'));
       expect(log, isNot(contains('655174')));
       await closeToasts(tester);
     });
@@ -302,14 +302,14 @@ void main() {
     });
   });
 
-  group('EzkeyActions.describeNotAnInvitation', () {
+  group('EzkeyActions.describeUnparsedCode', () {
     test('tells the kind of content and its length', () {
-      expect(EzkeyActions.describeNotAnInvitation(' 655174\n'), 'digits only, 6 characters');
-      expect(EzkeyActions.describeNotAnInvitation('{"enrollmentProofToken":"abc"}'), 'JSON-like object, 30 characters');
-      expect(EzkeyActions.describeNotAnInvitation('{"enrollmentProofToken":"ab'), 'unclosed JSON-like object, 27 characters');
-      expect(EzkeyActions.describeNotAnInvitation('https://auth.example.com'), 'URL, 24 characters');
-      expect(EzkeyActions.describeNotAnInvitation('hello'), 'other text, 5 characters');
-      expect(EzkeyActions.describeNotAnInvitation('  '), 'empty, 0 characters');
+      expect(EzkeyActions.describeUnparsedCode(' 655174\n'), 'digits only, 6 characters');
+      expect(EzkeyActions.describeUnparsedCode('{"enrollmentProofToken":"abc"}'), 'JSON-like object, 30 characters');
+      expect(EzkeyActions.describeUnparsedCode('{"enrollmentProofToken":"ab'), 'unclosed JSON-like object, 27 characters');
+      expect(EzkeyActions.describeUnparsedCode('https://auth.example.com'), 'URL, 24 characters');
+      expect(EzkeyActions.describeUnparsedCode('hello'), 'other text, 5 characters');
+      expect(EzkeyActions.describeUnparsedCode('  '), 'empty, 0 characters');
     });
   });
 }
