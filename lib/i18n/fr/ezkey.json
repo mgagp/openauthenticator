@@ -82,7 +82,7 @@
   },
   "server": {
     "title": "Serveur EzKey",
-    "message": "Cette invitation n'indique pas quel serveur EzKey utiliser. Saisissez l'adresse fournie par votre administrateur.",
+    "message": "Cette invitation n'indique pas quel serveur EzKey utiliser. Saisissez l'adresse fournie par votre administrateur, qui commence par https://.",
     "invalid": "Saisissez une adresse https://."
   },
   "enroll": {
@@ -114,6 +114,7 @@
     "network": "Le serveur EzKey est injoignable. Vérifiez votre connexion et réessayez.",
     "rateLimited": "Trop de tentatives. Patientez un instant et réessayez.",
     "keyStore": "Cet appareil n'a pas pu créer ou utiliser sa clé de sécurité.",
+    "notEzkeyServer": "Aucun serveur EzKey n'a répondu à cette adresse. Vérifiez l'adresse et réessayez.",
     "server": "Le serveur EzKey n'a pas pu traiter la demande. Réessayez plus tard."
   },
   "attempt": {

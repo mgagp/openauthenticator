@@ -12,6 +12,18 @@ EzkeyApiException apiError(int statusCode, String type) => EzkeyApiException(
 );
 
 void main() {
+  group('ezkeyBindErrorMessage', () {
+    test('a 404 without an EzKey problem type points at the address', () {
+      expect(ezkeyBindErrorMessage(EzkeyApiException(method: 'POST', path: '/api/v1/enrollments/bind', statusCode: 404)), translations.ezkey.error.notEzkeyServer);
+    });
+
+    test('a 404 with an EzKey problem type, or another failure, reads as for the other steps', () {
+      expect(ezkeyBindErrorMessage(apiError(404, 'enrollment-not-available')), translations.ezkey.error.invitationRejected);
+      expect(ezkeyBindErrorMessage(EzkeyApiException(method: 'POST', path: '/api/v1/enrollments/bind', statusCode: 500)), translations.ezkey.error.server);
+      expect(ezkeyBindErrorMessage(const EzkeyNetworkException('timeout')), translations.ezkey.error.network);
+    });
+  });
+
   group('ezkeyEnrollmentErrorMessage', () {
     test('maps enrollment problem types to local copy', () {
       expect(ezkeyEnrollmentErrorMessage(apiError(409, 'enrollment-already-bound')), translations.ezkey.error.invitationAlreadyUsed);

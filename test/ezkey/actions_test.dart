@@ -22,6 +22,15 @@ class _UnreachableAuthApi implements EzkeyAuthApi {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
+/// An Auth API address that answers 404 without an EzKey problem type: not an EzKey server.
+class _NotEzkeyAuthApi implements EzkeyAuthApi {
+  @override
+  Future<EnrollmentBindResponse> bind(EnrollmentBindRequest request) async => throw EzkeyApiException(method: 'POST', path: '/api/v1/enrollments/bind', statusCode: 404);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
 /// An invitation for enrollment 14 that does not carry its Auth API address.
 const String _invitationWithoutServer = '{"enrollmentProofToken":"proof-token-14"}';
 
@@ -39,6 +48,7 @@ void main() {
   });
 
   setUp(() {
+    EzkeyActions.forgetLastServerUrl();
     apiUris = [];
     api = () => BindingAuthApi(integrationKey);
     opened = null;
@@ -144,6 +154,38 @@ void main() {
       expect(opened, isFalse);
     });
 
+    testWidgets('the server address field starts empty, with no https:// to type after', semanticsEnabled: false, (tester) async {
+      await add(tester, _invitationWithoutServer);
+
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
+      expect(find.text(translations.ezkey.server.message), findsOneWidget);
+      expect(translations.ezkey.server.message, contains('https://'));
+    });
+
+    testWidgets('the server address field offers the last address typed', semanticsEnabled: false, (tester) async {
+      await add(tester, _invitationWithoutServer);
+      await tester.enterText(find.byType(EditableText), 'https://auth.example.org');
+      await tester.pump();
+      await tester.tap(find.text(MaterialLocalizations.of(tester.element(find.byType(EditableText))).okButtonLabel));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+
+      await add(tester, _invitationWithoutServer);
+
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'https://auth.example.org');
+    });
+
+    testWidgets('a bind answered 404 by something that is not EzKey points at the address', (tester) async {
+      api = _NotEzkeyAuthApi.new;
+
+      await add(tester, _invitation);
+
+      expect(find.text(translations.ezkey.error.notEzkeyServer), findsOneWidget);
+      expect(find.text(translations.ezkey.error.server), findsNothing);
+      expect(opened, isFalse);
+      await closeToasts(tester);
+    });
+
     testWidgets('a bind that fails says why, and opens nothing', (tester) async {
       api = _UnreachableAuthApi.new;
 
@@ -190,6 +232,15 @@ void main() {
       expect(find.text(translations.ezkey.scan.notAnInvitation), findsOneWidget);
       expect(find.byType(EzkeyEnrollPage), findsNothing);
       expect(log, isNot(contains('proof-token')));
+      await closeToasts(tester);
+    });
+
+    testWidgets('text that is not an invitation logs its kind and length, never its content', (tester) async {
+      final String log = await logged(() => paste(tester, '655174'));
+
+      expect(find.text(translations.ezkey.scan.notAnInvitation), findsOneWidget);
+      expect(log, contains('not an invitation (digits only, 6 characters)'));
+      expect(log, isNot(contains('655174')));
       await closeToasts(tester);
     });
 
@@ -248,6 +299,17 @@ void main() {
 
       expect(controller.text, isEmpty);
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('EzkeyActions.describeNotAnInvitation', () {
+    test('tells the kind of content and its length', () {
+      expect(EzkeyActions.describeNotAnInvitation(' 655174\n'), 'digits only, 6 characters');
+      expect(EzkeyActions.describeNotAnInvitation('{"enrollmentProofToken":"abc"}'), 'JSON-like object, 30 characters');
+      expect(EzkeyActions.describeNotAnInvitation('{"enrollmentProofToken":"ab'), 'unclosed JSON-like object, 27 characters');
+      expect(EzkeyActions.describeNotAnInvitation('https://auth.example.com'), 'URL, 24 characters');
+      expect(EzkeyActions.describeNotAnInvitation('hello'), 'other text, 5 characters');
+      expect(EzkeyActions.describeNotAnInvitation('  '), 'empty, 0 characters');
     });
   });
 }
