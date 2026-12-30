@@ -29,6 +29,8 @@ Journal of the fourth upstream sync. Method: [`../upstream-sync.md`](../upstream
 ## Check
 
 - Cloud container (Linux), 2026-12-30: `flutter pub get --enforce-lockfile`, `flutter analyze` and the scoped format check are clean. `flutter test --timeout 60s`: 421 passed, 2 failed, the two upstream `chmod` tests (`image_cache_test`, `backup_test`) that cannot pass as root; CI runs them as a normal user.
+- Windows 11, debug, 2026-12-30, from a separate worktree at `dbe50cb`: `upstream_round_test`, `upstream_restart_test` (`setup`, then `restart`) and `keystore_test` (4/4, tier `standard`) pass. The session was locked at first, which blocked U6 (clipboard); rerun unlocked, U6 passes. One `restart` failed because a password field held a text that is in neither the code nor the tests, probably typed on the PC while the test window had the focus; it passed when rerun. The debug data was saved and restored byte for byte.
+- CI: the analysis and test job, Android, Linux and Windows are green. The first macOS and iOS jobs never started: no `macos-15-intel` runner was assigned in 15 minutes. #192 and #193 had hit the same on 2026-12-10. **Lesson?** The Intel runners, chosen because the arm64 ones were short, are now short too.
 
 ## Retrospective
 
