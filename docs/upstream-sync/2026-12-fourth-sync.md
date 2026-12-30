@@ -40,4 +40,8 @@ Journal of the fourth upstream sync. Method: [`../upstream-sync.md`](../upstream
 
 ## Retrospective
 
-To do with the maintainer after the merge.
+With the maintainer, 2026-12-30, after the merge (#195). All three lessons are applied to the method ([`../upstream-sync.md`](../upstream-sync.md), step 8):
+
+- **The signed macOS build starts from the Mac's own Terminal.** Over `ssh`, `codesign` cannot reach the signing keychain.
+- **An app that holds data to keep gets a short check by hand** instead of the automated round, which needs a fresh install. It also tests the update over existing data.
+- **Apple CI jobs that never get a runner are rerun once** before looking for a cause in the change.
