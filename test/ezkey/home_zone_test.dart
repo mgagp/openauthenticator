@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ezkey_dart/ezkey_dart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
@@ -140,7 +141,7 @@ void main() {
 
   /// Shows the EzKey zone with [enrollments] and [toReenroll] enrollments to re-enroll, checking through
   /// [authenticator] when given.
-  Future<void> pumpZone(WidgetTester tester, List<EzkeyEnrollment> enrollments, {int toReenroll = 0, EzkeyAuthenticator? authenticator}) async {
+  Future<void> pumpZone(WidgetTester tester, List<EzkeyEnrollment> enrollments, {int toReenroll = 0, EzkeyAuthenticator? authenticator, bool desktop = false}) async {
     final InMemorySecureValues values = await valuesToReenroll(toReenroll);
     await tester.pumpWidget(
       ProviderScope(
@@ -153,7 +154,7 @@ void main() {
         child: TranslationProvider(
           child: MaterialApp(
             builder: (context, child) => FTheme(
-              data: greenTheme.light.touch,
+              data: desktop ? greenTheme.light.desktop : greenTheme.light.touch,
               child: FToaster(child: child!),
             ),
             home: const Scaffold(body: EzkeyHomeZone()),
@@ -343,6 +344,77 @@ void main() {
 
       expect(find.byKey(const ValueKey('ezkey-home-add-scan')), findsNothing);
       expect(find.byType(EzkeyPasteInvitationDialog), findsOneWidget);
+    });
+
+    group('the zone buttons on desktop', () {
+      /// The add button.
+      final Finder add = find.byKey(const ValueKey('ezkey-home-add'));
+
+      /// The check button of the first enrollment.
+      final Finder check = find.byKey(ValueKey('ezkey-home-check-${testEnrollment(1).localId}'));
+
+      /// The decoration [button] paints now.
+      Decoration decorationOf(WidgetTester tester, Finder button) => tester.widget<DecoratedBox>(find.descendant(of: button, matching: find.byType(DecoratedBox)).first).decoration;
+
+      /// Moves a mouse pointer over [button].
+      Future<void> hover(WidgetTester tester, Finder button) async {
+        final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(button));
+        await tester.pumpAndSettle();
+      }
+
+      /// Holds a press on [button], then lets go without pressing it.
+      Future<void> holdPress(WidgetTester tester, Finder button, void Function() whilePressed) async {
+        final TestGesture press = await tester.startGesture(tester.getCenter(button));
+        await tester.pump(const Duration(seconds: 1));
+        whilePressed();
+        await press.cancel();
+        await tester.pumpAndSettle();
+      }
+
+      /// Gives the keyboard focus to [button], as the Tab key would.
+      Future<void> focus(WidgetTester tester, Finder button) async {
+        FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+        addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+        Focus.of(tester.element(find.descendant(of: button, matching: find.byType(DecoratedBox)).first)).requestFocus();
+        await tester.pumpAndSettle();
+      }
+
+      /// Expects [decoration] to be the add button's blue circle in [color].
+      void expectBlueCircle(Decoration decoration, Color color) {
+        expect(decoration, isA<BoxDecoration>().having((d) => d.shape, 'shape', BoxShape.circle).having((d) => d.color, 'color', color));
+      }
+
+      testWidgets('the add button stays a blue circle, a little darker on hover and press', (tester) async {
+        await pumpZone(tester, [], desktop: true);
+        expectBlueCircle(decorationOf(tester, add), kEzkeyBlue);
+
+        await focus(tester, add);
+        expectBlueCircle(decorationOf(tester, add), kEzkeyBlue);
+        await hover(tester, add);
+        expectBlueCircle(decorationOf(tester, add), kEzkeyBlueHovered);
+        await holdPress(tester, add, () => expectBlueCircle(decorationOf(tester, add), kEzkeyBlueHovered));
+      });
+
+      testWidgets('the check button keeps its shape and the EzKey blue, a little darker on hover and press', (tester) async {
+        await pumpZone(tester, [testEnrollment(1)], desktop: true);
+        final Decoration rest = decorationOf(tester, check);
+        expect(rest, isA<ShapeDecoration>().having((d) => d.color, 'color', kEzkeyBlue));
+
+        /// Expects the check button to keep its resting shape, in [color].
+        void expectCheck(Color color) => expect(
+          decorationOf(tester, check),
+          isA<ShapeDecoration>().having((d) => d.shape, 'shape', (rest as ShapeDecoration).shape).having((d) => d.color, 'color', color),
+        );
+
+        await focus(tester, check);
+        expectCheck(kEzkeyBlue);
+        await hover(tester, check);
+        expectCheck(kEzkeyBlueHovered);
+        await holdPress(tester, check, () => expectCheck(kEzkeyBlueHovered));
+      });
     });
 
     testWidgets('the info button tells what EzKey is and links to its website and source code', (tester) async {

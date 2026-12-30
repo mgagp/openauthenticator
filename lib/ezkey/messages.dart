@@ -19,6 +19,15 @@ String ezkeyEnrollmentErrorMessage(Object error) => switch (error) {
   _ => translations.ezkey.error.server,
 };
 
+/// Returns the localized message to show when binding an invitation fails.
+///
+/// A 404 without an EzKey problem type comes from a server that is not EzKey, most often a mistyped
+/// address (#172); anything else reads as for the other enrollment steps.
+String ezkeyBindErrorMessage(Object error) => switch (error) {
+  EzkeyApiException(statusCode: 404, kind: .unknown) => translations.ezkey.error.notEzkeyServer,
+  _ => ezkeyEnrollmentErrorMessage(error),
+};
+
 /// Whether the invitation behind a failed enrollment step can no longer be used, so the flow has to
 /// start over with a new invitation.
 bool isEzkeyInvitationDead(Object error) => switch (error) {

@@ -21,6 +21,10 @@ class EzkeyActions {
   /// The last Auth API address typed by the user, offered again for the next invitation.
   static String? _lastServerUrl;
 
+  /// Forgets the last Auth API address typed, so a test starts as the app does.
+  @visibleForTesting
+  static void forgetLastServerUrl() => _lastServerUrl = null;
+
   /// Scans an invitation QR code, then adds the enrollment.
   static Future<void> addFromScan(BuildContext context, WidgetRef ref) async {
     final String? code = await EzkeyScanPage.scan(context);
@@ -64,9 +68,26 @@ class EzkeyActions {
     try {
       return EnrollmentCode.parse(rawCode);
     } on EzkeyValidationException {
+      // The kind and length only, never the content, which may hold a token: enough to tell afterwards a
+      // keyboard suggestion (six digits) from a cut invitation (#172).
+      debugPrint('EzKey: unparsed content (${describeUnparsedCode(rawCode)})');
       showEzkeyErrorToast(context, text: translations.ezkey.scan.notAnInvitation);
       return null;
     }
+  }
+
+  /// Describes [rawCode] for the log without revealing it: its kind and its length.
+  @visibleForTesting
+  static String describeUnparsedCode(String rawCode) {
+    final String trimmed = rawCode.trim();
+    final String kind = switch (trimmed) {
+      '' => 'empty',
+      _ when RegExp(r'^\d+$').hasMatch(trimmed) => 'digits only',
+      _ when trimmed.startsWith('{') => trimmed.endsWith('}') ? 'JSON-like object' : 'unclosed JSON-like object',
+      _ when RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(trimmed) => 'URL',
+      _ => 'other text',
+    };
+    return '$kind, ${trimmed.length} characters';
   }
 
   /// Decides where to bind [code]: at the invitation's address if this build accepts it, else at an
@@ -107,7 +128,7 @@ class EzkeyActions {
     } on EzkeyException catch (ex) {
       debugPrint('EzKey bind failed: $ex');
       if (context.mounted) {
-        showEzkeyErrorToast(context, text: ex is EzkeyValidationException ? translations.ezkey.error.alreadyEnrolled : ezkeyEnrollmentErrorMessage(ex));
+        showEzkeyErrorToast(context, text: ex is EzkeyValidationException ? translations.ezkey.error.alreadyEnrolled : ezkeyBindErrorMessage(ex));
       }
       return null;
     }
@@ -164,7 +185,10 @@ class EzkeyActions {
       context,
       title: translations.ezkey.server.title,
       message: translations.ezkey.server.message,
-      initialValue: _lastServerUrl ?? 'https://',
+      // Empty the first time: a prefilled `https://` turned a typed lab address into `https://host:8080`, a
+      // TLS handshake on a plain port reported as an unreachable server (#172). The message says how the
+      // address starts.
+      initialValue: _lastServerUrl,
       keyboardType: TextInputType.url,
       validator: (value) {
         try {
