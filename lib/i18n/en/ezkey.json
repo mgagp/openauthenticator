@@ -82,7 +82,7 @@
   },
   "server": {
     "title": "EzKey server",
-    "message": "This invitation does not say which EzKey server to use. Enter the address your administrator gave you.",
+    "message": "This invitation does not say which EzKey server to use. Enter the address your administrator gave you, starting with https://.",
     "invalid": "Enter an https:// address."
   },
   "enroll": {
@@ -114,6 +114,7 @@
     "network": "The EzKey server could not be reached. Check your connection and try again.",
     "rateLimited": "Too many attempts. Wait a moment and try again.",
     "keyStore": "This device could not create or use its security key.",
+    "notEzkeyServer": "No EzKey server answered at this address. Check the address and try again.",
     "server": "The EzKey server could not process the request. Try again later."
   },
   "attempt": {
