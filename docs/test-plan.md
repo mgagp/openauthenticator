@@ -146,7 +146,7 @@ One checklist for the whole app, run on each platform and deployment model upstr
 
 **After the second upstream sync (#166), 2026-11-29 and 30.** Windows: round, setup, restart and key store test pass; by hand, the toast now shows at the bottom right on desktop and the logo picker works. Pixel 7 Pro (2.1.3 installed over 2.1.0, data kept): TOTPs, toast at the bottom center, dialogs with side margins, EzKey zone; EzKey enrolled through ngrok and a sign-in approved. iOS simulator: intro shows. **macOS: only the build and the intro can be checked**: the unsigned debug app cannot write to the data protection keychain (`SecureStorageWriteException`, -34018) right after the master password; running it further needs development signing (#169). Android 13+ shows the copied code in clear in its clipboard preview (#168, upstream).
 
-**After the fourth upstream sync (#194), 2026-12-30.** Windows: round, setup, restart and key store test pass (U6 needs the session unlocked). Details: [`upstream-sync/2026-12-fourth-sync.md`](upstream-sync/2026-12-fourth-sync.md).
+**After the fourth upstream sync (#194), 2026-12-30.** Windows: round, setup, restart and key store test pass (U6 needs the session unlocked). macOS (signed, existing data kept): by hand, unlock, codes, EzKey enrollments, copy and the French menu bar; key store test 3 of 4 cases (orphan cleanup left out, to protect real keys). Android: CI build only. Details: [`upstream-sync/2026-12-fourth-sync.md`](upstream-sync/2026-12-fourth-sync.md).
 
 Record one dated paragraph per platform run: build, target, what was automated, failures with their issues, items left `—` and why.
 
