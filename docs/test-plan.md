@@ -97,31 +97,31 @@ One checklist for the whole app, run on each platform and deployment model upstr
 
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
-| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (signed, #169) | pass 12-03 (auto) | — |
+| U1 | First launch: intro slides, master password set, home empty | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (signed, #169) | pass 12-03 (auto) | — |
 | U2 | Add a TOTP by camera scan of an `otpauth://` QR | device | pass 11-13 (Pixel) | n/a 11-23 (no scanner on desktop) | n/a 12-03 (no scanner on desktop) | n/a 12-03 (no camera in the simulator) | — |
-| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U3 | Add a TOTP by hand (secret, issuer, label, algorithm, digits, period) | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U4 | Add a TOTP from an `otpauth://` link opened from outside the app | emu (`adb shell am start -d`) | pass 11-13 | pass 11-23 (MSIX, running and cold start) | pass 12-03 (link sent to the running app) | blocked 12-03 (iOS gives the link to Apple Passwords) | — #182 |
-| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 12-10 (auto; #145 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U5 | The code shown matches a reference generator, and the countdown rolls over | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U6 | Copy a code (tap, copy button setting) | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U7 | Edit a TOTP, then delete it | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U8 | Search (button setting, filter) | emu | pass 11-13 | pass 12-30 (auto; #145 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U9 | Settings: theme, language, display options persist after a restart | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U10 | Change the master password; the TOTPs still decrypt | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U11 | App unlock: master password at start, wrong then right password | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U12 | App unlock: biometric / system authentication | device | pass 11-22 (Pixel, also started behind the lock screen: #98 fixed upstream) | pass 11-23 (Windows Hello) | pass 12-03 (Touch ID) | pass 12-03 (simulated Face ID) | —; not shown for a device, #183 |
-| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U14 | Manage backups: list, delete | emu | fail #141 | pass 12-10 (auto; #141 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
-| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U13 | Backup now, then restore it after deleting a TOTP; wrong backup password refused | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U14 | Manage backups: list, delete | emu | fail #141 | pass 12-30 (auto; #141 fixed upstream) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U15 | Clear data: everything gone, back to the intro | emu | fail #141 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 | U16 | Account sign-in (email link or a provider) and synchronization with the official backend | device | blocked 11-17 (account) | — | blocked 12-03 (account) | blocked 12-03 (account) | — |
 | U17 | `openauthenticator://` link handling (debug "Input link" entry) | emu | blocked 11-17 (account) | partial 11-23 (routing through MSIX; sign-in return blocked: account) | partial 12-03 (routing; sign-in return blocked: account) | partial 12-03 (routing; sign-in return blocked: account) | — |
 | U18 | Contributor Plan screen opens (no purchase) | emu | n/a (no RevenueCat key) | — | — | n/a (no RevenueCat key) | n/a (no RevenueCat key) |
-| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 12-10 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
+| U19 | App restart keeps the TOTPs and settings | emu | pass 11-13 | pass 12-30 (auto) | pass 12-03 (auto) | pass 12-03 (auto) | — |
 
 ### EzKey (where `ezkeySupportedPlatforms` offers it)
 
 | # | Check | How (Android) | Android | Windows | macOS | iOS sim | Linux |
 |---|---|---|---|---|---|---|---|
-| E1 | Key store contract (`keystore_test.dart`), tier read back from the key | auto | pass 11-13 | pass 12-10 (TPM, `standard`; EzKey still hidden) | — | — | — |
+| E1 | Key store contract (`keystore_test.dart`), tier read back from the key | auto | pass 11-13 | pass 12-30 (TPM, `standard`; EzKey still hidden) | — | — | — |
 | E2 | Enroll, check, approve through the providers against the live stack (`live_stack_test.dart`) | auto | pass 11-13 | — | — | — | — |
 | E3 | Enroll and approve through the screens (`enrollment_ui_test.dart`) | auto | pass 11-13 | — | — | — | — |
 | E4 | Enroll by camera scan of the invitation QR | device | pass 11-13 (Pixel) | — | — | — | — |
