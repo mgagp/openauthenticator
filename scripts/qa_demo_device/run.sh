@@ -5,7 +5,7 @@
 #   EZKEY_REPO  local clone of mgagp/ezkey (default: ~/github/ezkey)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-export EZKEY_REF="${EZKEY_REF:-28a1adb}"
+export EZKEY_REF="${EZKEY_REF:-30268c87}"
 export EZKEY_SRC="$HOME/.cache/openauthenticator-lab/ezkey-$EZKEY_REF"
 if [ ! -d "$EZKEY_SRC" ]; then
   mkdir -p "$EZKEY_SRC"
