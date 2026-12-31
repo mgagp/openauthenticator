@@ -248,8 +248,9 @@ Future<String> adminToken({bool refresh = false}) async {
   final File cache = File('${stateDirectory.path}/admin-token.json');
   if (!refresh && cache.existsSync()) {
     final Map<String, dynamic> cached = jsonDecode(cache.readAsStringSync());
-    if (DateTime.parse(cached['expiresAt'] as String).isAfter(DateTime.now().add(const Duration(minutes: 5)))) {
-      return cached['token'] as String;
+    final String? token = cached['token'] as String?;
+    if (token != null && DateTime.parse(cached['expiresAt'] as String).isAfter(DateTime.now().add(const Duration(minutes: 5)))) {
+      return token;
     }
   }
   final Map<String, dynamic> login = _json(
@@ -265,13 +266,20 @@ Future<String> adminToken({bool refresh = false}) async {
     'waiterSecret': login['waiterSecret'],
   });
   await approveOnDemoDevice(login['authAttemptId'] as int, login['challengeCode'] as int);
-  final Map<String, dynamic> result = _json(await wait, 'admin passwordless-wait');
+  final http.Response response = await wait;
+  final Map<String, dynamic> result = _json(response, 'admin passwordless-wait');
   if (result['success'] != true) {
     throw LabException('admin login was not approved (${result['status']})');
   }
+  // An instance served to browsers (ezkey.online) leaves the token out of the answer and sets it as the session
+  // cookie. It is the same token, and the Admin API takes it as a bearer in both cases.
+  final String? token = result['token'] as String? ?? RegExp('EZKEY_ADMIN_SESSION=([^;,]+)').firstMatch(response.headers['set-cookie'] ?? '')?.group(1);
+  if (token == null) {
+    throw const LabException('admin login: approved, but the answer holds no token and no session cookie');
+  }
   stateDirectory.createSync(recursive: true);
-  cache.writeAsStringSync(jsonEncode({'token': result['token'], 'expiresAt': result['expiresAt']}));
-  return result['token'] as String;
+  cache.writeAsStringSync(jsonEncode({'token': token, 'expiresAt': result['expiresAt']}));
+  return token;
 }
 
 /// Approves [authAttemptId] on the administrator's Demo Device enrollment, through its web forms: the
