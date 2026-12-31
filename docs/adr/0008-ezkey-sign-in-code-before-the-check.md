@@ -1,6 +1,6 @@
 # ADR-0008: The sign-in code is typed in a dialog, before the check
 
-- **Status:** Proposed (2026-12-31)
+- **Status:** Accepted (2026-12-31, chosen by the maintainer)
 - **Issue:** #197. Refines ADR-0006: its rules stay, but a check now needs a code.
 
 ## Context
