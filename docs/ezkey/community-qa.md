@@ -37,7 +37,7 @@ With the box unchecked, when the enrollment requires a code, the sign-in fails a
 ## Enrolling the app under test
 
 1. In the tenant, the integration `OA Android` (`oa-android`). Create an enrollment, and **set its user identifier** (here `oa-emulator`): without it, an integration that looks the user up by name cannot reach the enrollment.
-2. The maintainer copies the enrollment code from the enrollment page, pastes it into the app (home +, paste), then gives the server `https://auth-api.ezkey.online` and the 6-digit binding code. The agent does not type tokens into an app connected to a hosted service.
+2. The maintainer copies the enrollment code from the enrollment page, pastes it into the app (home +, paste), then gives the server `https://auth-api.ezkey.online` and the 6-digit binding code. The agent may do it alone within limits decided by the maintainer (2026-12-31): invitations of the `QA-open-authenticator` tenant only, in the app on an emulator only, never printing the invitation. Anywhere else, the maintainer pastes.
 3. Requests come from "Test authentication" on the enrollment page.
 
 Traps: a pending request is read only once, and reading it can take more than 10 s; after several refusals or wrong codes the server suspends new requests for a few minutes; sign out of the Admin UI at the end, or the session stays.
