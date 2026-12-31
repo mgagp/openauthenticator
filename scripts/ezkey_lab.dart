@@ -277,8 +277,7 @@ Future<String> adminToken({bool refresh = false}) async {
   if (token == null) {
     throw const LabException('admin login: approved, but the answer holds no token and no session cookie');
   }
-  stateDirectory.createSync(recursive: true);
-  cache.writeAsStringSync(jsonEncode({'token': token, 'expiresAt': result['expiresAt']}));
+  writeSecret(cache, jsonEncode({'token': token, 'expiresAt': result['expiresAt']}));
   return token;
 }
 
@@ -314,11 +313,22 @@ Future<String> integrationAuthorization(int integrationId, {bool refresh = false
   final File cache = File('${stateDirectory.path}/api-key-$integrationId.json');
   if (refresh || !cache.existsSync()) {
     final Map<String, dynamic> key = await adminRequest('POST', '/api/v1/api-keys', {'integrationId': integrationId, 'description': 'scripts/ezkey_lab.dart'});
-    stateDirectory.createSync(recursive: true);
-    cache.writeAsStringSync(jsonEncode({'integrationKey': key['integrationKey'], 'secretKey': key['secretKey']}));
+    writeSecret(cache, jsonEncode({'integrationKey': key['integrationKey'], 'secretKey': key['secretKey']}));
   }
   final Map<String, dynamic> key = jsonDecode(cache.readAsStringSync());
   return 'Basic ${base64.encode(utf8.encode('${key['integrationKey']}:${key['secretKey']}'))}';
+}
+
+/// Writes a secret to [cache], in a folder only this user can open.
+void writeSecret(File cache, String content) {
+  stateDirectory.createSync(recursive: true);
+  if (!Platform.isWindows) {
+    final ProcessResult result = Process.runSync('chmod', ['700', stateDirectory.path]);
+    if (result.exitCode != 0) {
+      throw LabException('could not protect ${stateDirectory.path}');
+    }
+  }
+  cache.writeAsStringSync(content);
 }
 
 /// A lab step that failed. Messages never contain tokens or secrets.
