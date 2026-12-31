@@ -4,13 +4,15 @@
 //
 // Usage (from the repository root, with the stack up):
 //   scripts/with-env.sh dart scripts/ezkey_lab.dart invite [--name <enrollment name>]
-//   scripts/with-env.sh dart scripts/ezkey_lab.dart attempt <enrollmentId> [--title ...] [--message ...] [--challenge] [--no-wait]
+//   scripts/with-env.sh dart scripts/ezkey_lab.dart attempt <enrollmentId> [--no-wait]
 //   scripts/with-env.sh dart scripts/ezkey_lab.dart e2e [--device emulator-5554|windows] [--test integration_test/ezkey/enrollment_ui_test.dart]
 //
 // Admin API calls need a bearer token: the script logs in as the clean-start administrator and
 // approves that login itself through the stack's Demo Device web UI (lab only). The token and one
 // API key per integration are cached under the gitignored build/ezkey-lab/ (secrets: never commit or
-// print them). Endpoints come from EZKEY_ADMIN_API, EZKEY_INTEGRATION_API and EZKEY_DEMO_DEVICE.
+// print them). Needs EzKey v0.3.1 or later: the code of an attempt selects it (EzKey ADR-0021).
+// Endpoints come from EZKEY_ADMIN_API, EZKEY_INTEGRATION_API and EZKEY_DEMO_DEVICE; the
+// administrator from EZKEY_ADMIN_USERNAME and EZKEY_ADMIN_ENROLLMENT_NAME.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -24,8 +26,11 @@ const String integrationCode = 'oa-lab';
 /// The `flutter test -d` values of desktop targets, which run on this machine instead of through adb.
 const Set<String> desktopDevices = {'windows', 'macos', 'linux'};
 
-/// Where cached secrets go.
-final Directory stateDirectory = Directory('build/ezkey-lab');
+/// Where screenshots and cached secrets go.
+const String labDirectory = 'build/ezkey-lab';
+
+/// Where this instance's cached secrets go: one folder per Admin API, so a token is never sent to another instance.
+final Directory stateDirectory = Directory('$labDirectory/${adminApi.host}-${adminApi.port}');
 
 /// The Admin API base URL.
 final Uri adminApi = Uri.parse(Platform.environment['EZKEY_ADMIN_API'] ?? 'http://localhost:9080');
@@ -47,11 +52,7 @@ Future<void> main(List<String> arguments) async {
     ..addCommand('invite', ArgParser()..addOption('name', defaultsTo: 'Open Authenticator lab'))
     ..addCommand(
       'attempt',
-      ArgParser()
-        ..addOption('title', defaultsTo: 'Sign in to Open Authenticator Lab')
-        ..addOption('message', defaultsTo: 'Lab auth attempt from scripts/ezkey_lab.dart')
-        ..addFlag('challenge', help: 'Require the user to type the attempt challenge.')
-        ..addFlag('wait', defaultsTo: true, help: 'Wait for the device decision.'),
+      ArgParser()..addFlag('wait', defaultsTo: true, help: 'Wait for the device decision.'),
     )
     ..addCommand(
       'e2e',
@@ -67,7 +68,7 @@ Future<void> main(List<String> arguments) async {
         stdout.writeln(const JsonEncoder.withIndent('  ').convert(await invite(command!['name'] as String)));
       case 'attempt':
         final int enrollmentId = int.parse(command!.rest.single);
-        final Map<String, dynamic> attempt = await createAttempt(enrollmentId, title: command['title'] as String, message: command['message'] as String, challenge: command['challenge'] as bool);
+        final Map<String, dynamic> attempt = await createAttempt(enrollmentId);
         stdout.writeln(jsonEncode({'authAttemptId': attempt['authAttemptId'], 'authAttemptChallenge': attempt['authAttemptChallenge']}));
         if (command['wait'] as bool) {
           stdout.writeln('status: ${await waitForAttempt(attempt)}');
@@ -90,24 +91,23 @@ Future<void> main(List<String> arguments) async {
 /// enrollment id and the 6-digit enrollment code.
 Future<Map<String, Object>> invite(String name) async {
   final int integrationId = await labIntegrationId();
-  final Map<String, dynamic> created = await adminRequest('POST', '/api/v1/enrollments', {'integrationId': integrationId, 'name': name, 'authAttemptChallengeRequired': false});
+  final Map<String, dynamic> created = await adminRequest('POST', '/api/v1/enrollments', {'integrationId': integrationId, 'name': name});
   final int enrollmentId = created['enrollmentId'] as int;
   final Map<String, dynamic> details = await adminRequest('GET', '/api/v1/enrollments/$enrollmentId');
   return {
     'enrollmentId': enrollmentId,
     'enrollmentChallenge': '${created['enrollmentChallenge']}'.padLeft(6, '0'),
-    // The Admin API only gives the QR content as a PNG image, so this composes the same JSON:
-    // the proof token alone (EzKey ADR-0019). It leaves out the `authUrl` a stack may set
-    // (EZKEY_QR_AUTH_BASE_URL): the emulator reaches the stack at http://10.0.2.2:8080 instead.
-    'code': jsonEncode({'enrollmentProofToken': details['enrollmentProofToken']}),
+    // The exact JSON of the QR code, server address included, so a change of its shape shows in the lab.
+    'code': details['enrollmentCode'] as String,
   };
 }
 
 /// Creates an auth attempt for [enrollmentId] through the Integration API, with an API key of the
-/// enrollment's own integration. The result also holds that `integrationId`, for [waitForAttempt].
-Future<Map<String, dynamic>> createAttempt(int enrollmentId, {required String title, required String message, bool challenge = false}) async {
+/// enrollment's own integration. The result holds the code to type (`authAttemptChallenge`) and that
+/// `integrationId`, for [waitForAttempt].
+Future<Map<String, dynamic>> createAttempt(int enrollmentId) async {
   final int integrationId = (await adminRequest('GET', '/api/v1/enrollments/$enrollmentId'))['integrationId'] as int;
-  final Map<String, Object?> body = {'enrollmentId': enrollmentId, 'challengeRequested': challenge, 'contextTitle': title, 'contextMessage': message};
+  final Map<String, Object?> body = {'enrollmentId': enrollmentId};
   http.Response response = await _send('POST', integrationApi.resolve('/api/v1/auth-attempts'), body, await integrationAuthorization(integrationId));
   if (response.statusCode == 401) {
     // The cached API key belongs to a previous stack (clean start): make a new one.
@@ -132,59 +132,90 @@ Future<String> waitForAttempt(Map<String, dynamic> attempt, {Duration timeout = 
 }
 
 /// Runs the live-stack [testPath] on [device]: invites, starts the test, creates the auth attempt
-/// once the device has enrolled, and saves a screenshot under build/ezkey-lab/screens/ for each
-/// `EZKEY_LAB_SCREEN <name>` line the test prints. Returns the test's exit code.
+/// once the device has enrolled, hands its code to the test, and saves a screenshot under
+/// build/ezkey-lab/screens/ for each `EZKEY_LAB_SCREEN <name>` line the test prints. Returns the
+/// test's exit code.
 Future<int> e2e(String device, String testPath) async {
   // Names are unique per integration among active enrollments, so each run gets its own.
   final Map<String, Object> invitation = await invite('Open Authenticator e2e ${DateTime.now().toIso8601String().substring(0, 19)}');
   final int enrollmentId = invitation['enrollmentId'] as int;
   stdout.writeln('invitation: enrollment $enrollmentId');
-  final Process test = await Process.start(Platform.isWindows ? 'flutter.bat' : 'flutter', [
-    'test',
-    testPath,
-    '-d',
-    device,
-    '--dart-define=EZKEY_LAB_ENROLLMENT_CODE=${invitation['code']}',
-    '--dart-define=EZKEY_LAB_ENROLLMENT_CHALLENGE=${invitation['enrollmentChallenge']}',
-    // A desktop app reaches the stack directly; the test's default is the emulator's alias for the host.
-    if (desktopDevices.contains(device)) '--dart-define=EZKEY_LAB_AUTH_URL=http://localhost:8080',
-  ]);
-  final Directory screens = Directory('${stateDirectory.path}/screens')..createSync(recursive: true);
-  test.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
-    stdout.writeln(line);
-    final RegExpMatch? screen = RegExp(r'EZKEY_LAB_SCREEN (\S+)').firstMatch(line);
-    // Screenshots go through adb, so only from an Android device (#151: a desktop run logs the screens only).
-    if (screen != null && !desktopDevices.contains(device)) {
-      Process.run('adb', [
-        '-s',
-        device,
-        'exec-out',
-        'screencap',
-        '-p',
-      ], stdoutEncoding: null).then((result) => File('${screens.path}/${screen.group(1)}.png').writeAsBytesSync(result.stdout as List<int>));
+  // The attempt, and so its code, does not exist yet when the test starts: the test asks for it here.
+  String? attemptCode;
+  final HttpServer codeServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  codeServer.listen((request) {
+    request.response.statusCode = attemptCode == null ? HttpStatus.noContent : HttpStatus.ok;
+    if (attemptCode != null) {
+      request.response.write(attemptCode);
     }
+    request.response.close();
   });
-  test.stderr.transform(utf8.decoder).listen(stderr.write);
-  bool exited = false;
-  final Future<int> exitCode = test.exitCode.whenComplete(() => exited = true);
-
-  // The build and install take a few minutes; then the device binds and verifies.
-  final DateTime deadline = DateTime.now().add(const Duration(minutes: 15));
-  while (!exited && DateTime.now().isBefore(deadline)) {
-    final Map<String, dynamic> enrollment = await adminRequest('GET', '/api/v1/enrollments/$enrollmentId');
-    if (enrollment['enrollmentStatus'] == 'VERIFIED') {
-      final Map<String, dynamic> attempt = await createAttempt(enrollmentId, title: 'Sign in to Open Authenticator Lab', message: 'e2e auth attempt');
-      stdout.writeln('auth attempt ${attempt['authAttemptId']} created');
-      stdout.writeln('auth attempt status: ${await waitForAttempt(attempt)}');
-      break;
+  try {
+    if (!desktopDevices.contains(device)) {
+      final Uri authUrl = Uri.parse((jsonDecode(invitation['code'] as String) as Map<String, dynamic>)['authUrl'] as String);
+      await reversePort(device, codeServer.port);
+      if (authUrl.host == 'localhost' || authUrl.host == '127.0.0.1') {
+        await reversePort(device, authUrl.port);
+      }
     }
-    await Future.any([exitCode, Future.delayed(const Duration(seconds: 3))]);
+    final Process test = await Process.start(Platform.isWindows ? 'flutter.bat' : 'flutter', [
+      'test',
+      testPath,
+      '-d',
+      device,
+      '--dart-define=EZKEY_LAB_ENROLLMENT_CODE=${invitation['code']}',
+      '--dart-define=EZKEY_LAB_ENROLLMENT_CHALLENGE=${invitation['enrollmentChallenge']}',
+      '--dart-define=EZKEY_LAB_CODE_URL=http://localhost:${codeServer.port}',
+      // A desktop app reaches the stack directly; the test's default is the emulator's alias for the host.
+      if (desktopDevices.contains(device)) '--dart-define=EZKEY_LAB_AUTH_URL=http://localhost:8080',
+    ]);
+    final Directory screens = Directory('$labDirectory/screens')..createSync(recursive: true);
+    test.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
+      stdout.writeln(line);
+      final RegExpMatch? screen = RegExp(r'EZKEY_LAB_SCREEN (\S+)').firstMatch(line);
+      // Screenshots go through adb, so only from an Android device (#151: a desktop run logs the screens only).
+      if (screen != null && !desktopDevices.contains(device)) {
+        Process.run('adb', [
+          '-s',
+          device,
+          'exec-out',
+          'screencap',
+          '-p',
+        ], stdoutEncoding: null).then((result) => File('${screens.path}/${screen.group(1)}.png').writeAsBytesSync(result.stdout as List<int>));
+      }
+    });
+    test.stderr.transform(utf8.decoder).listen(stderr.write);
+    bool exited = false;
+    final Future<int> exitCode = test.exitCode.whenComplete(() => exited = true);
+
+    // The build and install take a few minutes; then the device binds and verifies.
+    final DateTime deadline = DateTime.now().add(const Duration(minutes: 15));
+    while (!exited && DateTime.now().isBefore(deadline)) {
+      final Map<String, dynamic> enrollment = await adminRequest('GET', '/api/v1/enrollments/$enrollmentId');
+      if (enrollment['enrollmentStatus'] == 'VERIFIED') {
+        final Map<String, dynamic> attempt = await createAttempt(enrollmentId);
+        attemptCode = '${attempt['authAttemptChallenge']}';
+        stdout.writeln('auth attempt ${attempt['authAttemptId']} created');
+        stdout.writeln('auth attempt status: ${await waitForAttempt(attempt)}');
+        break;
+      }
+      await Future.any([exitCode, Future.delayed(const Duration(seconds: 3))]);
+    }
+    return await exitCode;
+  } finally {
+    await codeServer.close(force: true);
+    // The device only forgets its enrollment locally, and a failed run may not get there: revoke it on the server too.
+    await adminRequest('POST', '/api/v1/enrollments/$enrollmentId/revoke?reason=${Uri.encodeQueryComponent('ezkey_lab.dart e2e cleanup')}');
+    stdout.writeln('enrollment $enrollmentId revoked');
   }
-  final int result = await exitCode;
-  // The device only forgets its enrollment locally: revoke it on the server too.
-  await adminRequest('POST', '/api/v1/enrollments/$enrollmentId/revoke?reason=${Uri.encodeQueryComponent('ezkey_lab.dart e2e cleanup')}');
-  stdout.writeln('enrollment $enrollmentId revoked');
-  return result;
+}
+
+/// Makes `localhost:`[port] on the Android [device] reach the same port of this machine.
+Future<void> reversePort(String device, int port) async {
+  final ProcessResult result = await Process.run('adb', ['-s', device, 'reverse', 'tcp:$port', 'tcp:$port']);
+  if (result.exitCode != 0) {
+    throw LabException('adb reverse tcp:$port failed: ${result.stderr}');
+  }
 }
 
 /// Returns the lab integration id, creating the integration when it does not exist yet.
@@ -222,14 +253,18 @@ Future<String> adminToken({bool refresh = false}) async {
     }
   }
   final Map<String, dynamic> login = _json(
-    await _send('POST', adminApi.resolve('/api/v1/admin/auth/login'), {'username': adminUsername, 'challengeRequested': false, 'nonBlocking': true}),
+    await _send('POST', adminApi.resolve('/api/v1/admin/auth/login'), {'username': adminUsername}),
     'admin login',
   );
   if (login['status'] != 'pending') {
     throw LabException('admin login: expected a pending attempt, got ${login['status']}');
   }
-  final Future<http.Response> wait = _send('POST', adminApi.resolve('/api/v1/admin/auth/passwordless-wait'), {'authAttemptId': login['authAttemptId'], 'waiterSecret': login['waiterSecret']});
-  await approveOnDemoDevice(login['authAttemptId'] as int);
+  final Future<http.Response> wait = _send('POST', adminApi.resolve('/api/v1/admin/auth/passwordless-wait'), {
+    'authAttemptId': login['authAttemptId'],
+    'challengeCode': login['challengeCode'],
+    'waiterSecret': login['waiterSecret'],
+  });
+  await approveOnDemoDevice(login['authAttemptId'] as int, login['challengeCode'] as int);
   final Map<String, dynamic> result = _json(await wait, 'admin passwordless-wait');
   if (result['success'] != true) {
     throw LabException('admin login was not approved (${result['status']})');
@@ -239,33 +274,31 @@ Future<String> adminToken({bool refresh = false}) async {
   return result['token'] as String;
 }
 
-/// Approves [authAttemptId] on the administrator's Demo Device enrollment, through its web form.
-Future<void> approveOnDemoDevice(int authAttemptId) async {
+/// Approves [authAttemptId] on the administrator's Demo Device enrollment, through its web forms: the
+/// sign-in [code] pulls the attempt, then goes with the approval.
+Future<void> approveOnDemoDevice(int authAttemptId, int code) async {
   final String home = (await _demoDeviceGet('/phone/ezkey')).body;
   final RegExpMatch? card = RegExp('data-enrollment-id="(\\d+)">(?:(?!</a>)[\\s\\S])*?<span>${RegExp.escape(adminEnrollmentName)}</span>').firstMatch(home);
   if (card == null) {
     throw LabException('no "$adminEnrollmentName" enrollment on the Demo Device ($demoDevice/phone/ezkey)');
   }
   final String authPath = '/phone/ezkey/enrollments/${card.group(1)}/auth';
-  // The Demo Device claims the pending attempt when the page is opened; it can take a moment to appear.
-  for (int i = 0; i < 20; i++) {
-    final String page = (await _demoDeviceGet(authPath)).body;
-    final String? attemptId = RegExp(r'name="authAttemptId" value="(\d+)"').firstMatch(page)?.group(1);
-    final String? proofToken = RegExp(r'name="authAttemptProofToken" value="([^"]+)"').firstMatch(page)?.group(1);
-    if (attemptId == '$authAttemptId' && proofToken != null) {
-      final http.Response response = await _client.post(
-        demoDevice.resolve('$authPath/respond'),
-        headers: {'Cookie': _demoDeviceCookie ?? ''},
-        body: {'authAttemptId': attemptId, 'authAttemptProofToken': proofToken, 'approved': 'true'},
-      );
-      if (!response.body.contains('demo-device-result-success')) {
-        throw LabException('the Demo Device did not confirm the approval (HTTP ${response.statusCode})');
-      }
-      return;
-    }
-    await Future.delayed(const Duration(seconds: 1));
+  // The attempt exists since the login answered, so one pull is enough. It claims it: the page holds it only once.
+  final String page = (await _demoDevicePost('$authPath/pull', {'code': '$code'})).body;
+  final String? attemptId = RegExp(r'name="authAttemptId" value="(\d+)"').firstMatch(page)?.group(1);
+  final String? proofToken = RegExp(r'name="authAttemptProofToken" value="([^"]+)"').firstMatch(page)?.group(1);
+  if (attemptId != '$authAttemptId' || proofToken == null) {
+    throw LabException('the Demo Device did not find auth attempt $authAttemptId with its code');
   }
-  throw LabException('auth attempt $authAttemptId never showed up on the Demo Device');
+  final http.Response response = await _demoDevicePost('$authPath/respond', {
+    'authAttemptId': '$authAttemptId',
+    'authAttemptProofToken': proofToken,
+    'challengeResponse': '$code',
+    'approved': 'true',
+  });
+  if (!response.body.contains('demo-device-result-success')) {
+    throw LabException('the Demo Device did not confirm the approval (HTTP ${response.statusCode})');
+  }
 }
 
 /// Returns the integration API `Authorization` header for [integrationId], creating an API key when needed.
@@ -294,8 +327,13 @@ final http.Client _client = http.Client();
 /// The Demo Device session cookie (it keeps the claimed attempt in the HTTP session).
 String? _demoDeviceCookie;
 
-Future<http.Response> _demoDeviceGet(String path) async {
-  final http.Response response = await _client.get(demoDevice.resolve(path), headers: {'Cookie': _demoDeviceCookie ?? ''});
+Future<http.Response> _demoDeviceGet(String path) async => _keepCookie(await _client.get(demoDevice.resolve(path), headers: {'Cookie': _demoDeviceCookie ?? ''}));
+
+Future<http.Response> _demoDevicePost(String path, Map<String, String> form) async =>
+    _keepCookie(await _client.post(demoDevice.resolve(path), headers: {'Cookie': _demoDeviceCookie ?? ''}, body: form));
+
+/// Remembers the session cookie of a Demo Device [response].
+http.Response _keepCookie(http.Response response) {
   final String? setCookie = response.headers['set-cookie'];
   if (setCookie != null) {
     _demoDeviceCookie = setCookie.split(';').first;
