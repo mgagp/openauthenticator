@@ -46,6 +46,7 @@ This direction evolves with the project. When it changes, update this section in
 | [0005](adr/0005-ezkey-enrollment-inventory-in-backups.md) | EzKey enrollment inventory inside the backup file, encrypted, display data only, so a restore lists what to re-enroll | Accepted |
 | [0006](adr/0006-ezkey-check-per-enrollment.md) | Checking for requests one enrollment at a time, with a button on each home row | Accepted |
 | [0007](adr/0007-ezkey-identity-on-every-screen.md) | One identity on every EzKey screen, in a flat list that names the server when there are several installations | Accepted |
+| [0008](adr/0008-ezkey-sign-in-code-before-the-check.md) | The sign-in code is typed in a dialog opened by "Check", before the request is claimed | Accepted |
 
 ## Writing an ADR
 
